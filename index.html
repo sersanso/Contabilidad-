@@ -9,7 +9,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon.svg">
-<title>Conta Personal v7.1 Mobile — App Móvil & PWA</title>
+<title>Conta Personal v7.3 Mobile — JSON Directo & PWA</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -333,7 +333,7 @@
 <header>
   <div class="brand">
     <span>Conta Personal</span>
-    <span class="badge">v7.1 Mobile · Táctil & PWA</span>
+    <span class="badge">v7.3 Mobile · JSON Directo & PWA</span>
   </div>
   <div class="controls">
     <select id="yearSelect" class="period-highlight" title="Seleccionar Año"></select>
@@ -341,8 +341,11 @@
     <label style="font-size:.82rem; color:var(--muted); display:flex; align-items:center; gap:.35rem;">
       <input type="checkbox" id="excludeImpCheck" checked> Excluir provisión impuestos
     </label>
-    <button class="primary" onclick="document.getElementById('importFile').click()">Importar JSON</button>
-    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button class="primary" onclick="document.getElementById('importFile').click()" title="Reemplaza todos los datos actuales con el archivo elegido">Importar JSON</button>
+    <input type="file" id="importFile" style="display:none" onchange="importJSON(event)">
+    <button style="border-color: rgba(16,185,129,.6); color: var(--green); background: rgba(16,185,129,.12); font-weight: 600;" onclick="document.getElementById('mergeFile').click()" title="Añade movimientos, traspasos y operaciones de otro JSON sin borrar los actuales">Fusionar JSON</button>
+    <input type="file" id="mergeFile" style="display:none" onchange="mergeJSON(event)">
+    <button style="border-color: rgba(167,139,250,.6); color: var(--purple); background: rgba(167,139,250,.12); font-weight: 600;" onclick="openJsonTextModal()" title="Importa, fusiona o copia tus datos JSON como texto sin usar el gestor de archivos del móvil">Pegar / Copiar JSON</button>
     <button onclick="exportJSON()">Exportar copia</button>
     <button onclick="exportExcel()">Excel</button>
     <button style="border-color: rgba(245,158,11,.6); color: var(--amber); background: rgba(245,158,11,.12); font-weight: 600;" onclick="openYearCloseModal()" title="Cerrar ejercicio actual, congelar foto patrimonial y abrir nuevo año contable">Cerrar Año</button>
@@ -636,6 +639,31 @@
   </button>
 </nav>
 
+
+<!-- MODAL DE PEGAR / COPIAR JSON DIRECTO (SIN SELECTOR DE ARCHIVOS) -->
+<div id="jsonTextModal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,.82); z-index:110; align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:var(--card); border:1px solid var(--border); border-radius:.85rem; max-width:680px; width:100%; padding:1.35rem; box-shadow:0 20px 45px rgba(0,0,0,.65); max-height:92vh; overflow-y:auto;">
+    <h2 style="font-size:1.1rem; color:var(--purple); margin-bottom:.45rem; display:flex; justify-content:space-between; align-items:center;">
+      <span>Importar, Fusionar o Copiar JSON Directo</span>
+      <button class="sm" onclick="closeJsonTextModal()">✕</button>
+    </h2>
+    <p style="font-size:.83rem; color:var(--muted); margin-bottom:.85rem;">
+      Evita bloqueos de permisos del gestor de archivos en Android/Xiaomi: pega aquí el texto de tu copia de seguridad o copia tus datos actuales con un toque.
+    </p>
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.75rem;">
+      <button class="sm" style="border-color:var(--accent); color:var(--accent);" onclick="pasteFromClipboardToBox()">Pegar desde portapapeles</button>
+      <button class="sm" style="border-color:var(--green); color:var(--green);" onclick="copyCurrentJsonToClipboard()">Copiar mi copia JSON actual al portapapeles</button>
+      <button class="sm" onclick="document.getElementById('jsonTextArea').value=''">Limpiar cuadro</button>
+    </div>
+    <textarea id="jsonTextArea" rows="9" placeholder='Pega aquí el contenido que empieza por {"cats":...}' style="width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:.55rem; padding:.7rem; font-family:monospace; font-size:.78rem; resize:vertical; margin-bottom:.9rem;"></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:.55rem; flex-wrap:wrap;">
+      <button onclick="closeJsonTextModal()">Cancelar</button>
+      <button style="border-color: rgba(16,185,129,.6); color: var(--green); background: rgba(16,185,129,.15); font-weight: 600;" onclick="applyJsonFromText(true)">Fusionar sin borrar lo actual</button>
+      <button class="primary" onclick="applyJsonFromText(false)">Importar (Reemplazar todo)</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL DE CIERRE DE EJERCICIO CONTABLE -->
 <div id="yearCloseModal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,.78); z-index:100; align-items:center; justify-content:center; padding:1rem;">
   <div style="background:var(--card); border:1px solid var(--border); border-radius:.85rem; max-width:640px; width:100%; padding:1.5rem; box-shadow:0 20px 45px rgba(0,0,0,.6);">
@@ -778,6 +806,17 @@ function saveState() {
   localStorage.setItem('conta_v6_data', JSON.stringify(DATA));
 }
 
+function processImportObject(parsed) {
+  if (!parsed || typeof parsed !== 'object') throw new Error('Formato JSON no válido.');
+  const prevObj = DATA.gastoObjMensual || 3500;
+  DATA = { ...DATA, ...parsed };
+  if (!DATA.gastoObjMensual) DATA.gastoObjMensual = prevObj;
+  ensureMonthsPopulated();
+  saveState();
+  populateControls(true);
+  renderAll();
+}
+
 function importJSON(ev) {
   const file = ev.target.files[0];
   if (!file) return;
@@ -785,19 +824,261 @@ function importJSON(ev) {
   reader.onload = e => {
     try {
       const parsed = JSON.parse(e.target.result);
-      const prevObj = DATA.gastoObjMensual || 3500;
-      DATA = { ...DATA, ...parsed };
-      if (!DATA.gastoObjMensual) DATA.gastoObjMensual = prevObj;
-      ensureMonthsPopulated();
-      saveState();
-      populateControls(true);
-      renderAll();
+      processImportObject(parsed);
+      ev.target.value = '';
       alert('Copia importada correctamente. Mostrando el mes en curso.');
     } catch (err) {
       alert('Error al leer el JSON: ' + err.message);
     }
   };
+  reader.onerror = () => {
+    alert('Android/Xiaomi bloqueó la lectura directa del archivo. Usa el botón "Pegar / Copiar JSON" para pegarlo sin restricciones.');
+  };
   reader.readAsText(file);
+}
+
+
+function processMergeObject(incoming) {
+      if (!incoming || typeof incoming !== 'object') throw new Error('Archivo JSON no válido.');
+
+      let addedMovs = 0;
+      let addedTrf = 0;
+      let addedOps = 0;
+      let addedVlog = 0;
+
+      // 1. Merge categorías nuevas si existen
+      if (Array.isArray(incoming.cats)) {
+        const existingCatNames = new Set((DATA.cats || []).map(c => c.n));
+        incoming.cats.forEach(c => {
+          if (c && c.n && !existingCatNames.has(c.n)) {
+            DATA.cats.push(c);
+            existingCatNames.add(c.n);
+          }
+        });
+      }
+
+      // Helper para firma única de movimientos y traspasos (evita duplicados exactos)
+      const movSig = m => `${m.id || ''}|${m.f || ''}|${m.c || ''}|${Number(m.a)||0}|${m.acc || ''}|${(m.t || '').trim()}`;
+      const trfSig = t => `${t.id || ''}|${t.f || ''}|${t.from || ''}|${t.to || ''}|${Number(t.a)||0}|${(t.t || '').trim()}`;
+      const opSig = o => `${o.id || ''}|${o.f || ''}|${o.t || ''}|${o.pid || o.p || ''}|${Number(o.a)||0}|${Number(o.fee)||0}`;
+      const vlogSig = v => `${v.id || ''}|${v.f || ''}|${v.pid || v.p || ''}|${Number(v.v)||0}`;
+
+      // 2. Merge movs (ingresos, gastos, impuestos) + actualizar matrices mensuales y saldo cuenta
+      if (!Array.isArray(DATA.movs)) DATA.movs = [];
+      const existingMovSigs = new Set(DATA.movs.map(movSig));
+      const existingMovNoIdSigs = new Set(DATA.movs.map(m => `${m.f || ''}|${m.c || ''}|${Number(m.a)||0}|${m.acc || ''}|${(m.t || '').trim()}`));
+
+      (incoming.movs || []).forEach(mv => {
+        if (!mv || !mv.f || !mv.c) return;
+        const sig1 = movSig(mv);
+        const sig2 = `${mv.f || ''}|${mv.c || ''}|${Number(mv.a)||0}|${mv.acc || ''}|${(mv.t || '').trim()}`;
+        if (existingMovSigs.has(sig1) || existingMovNoIdSigs.has(sig2)) return;
+
+        DATA.movs.push(mv);
+        existingMovSigs.add(sig1);
+        existingMovNoIdSigs.add(sig2);
+        addedMovs++;
+
+        const yr = mv.f.slice(0, 4);
+        const mIdx = parseInt(mv.f.slice(5, 7), 10) - 1;
+        const imp = Number(mv.a) || 0;
+        if (mIdx >= 0 && mIdx < 12) {
+          if (!DATA.months[yr]) DATA.months[yr] = {};
+          if (!DATA.months[yr][mv.c]) DATA.months[yr][mv.c] = Array(12).fill(0);
+          DATA.months[yr][mv.c][mIdx] = +(DATA.months[yr][mv.c][mIdx] + imp).toFixed(2);
+        }
+
+        if (mv.acc) {
+          const posObj = (DATA.pos || []).find(p => p.id === mv.acc);
+          if (posObj) {
+            const catObj = (DATA.cats || []).find(c => c.n === mv.c);
+            const isIncome = catObj && (catObj.t === 'i' || catObj.t === 'r');
+            const delta = typeof mv.ad === 'number' && mv.ad !== 0 ? mv.ad : (isIncome ? imp : -imp);
+            posObj.v = +(posObj.v + delta).toFixed(2);
+          }
+        }
+      });
+
+      // 3. Merge trf (traspasos) + actualizar saldos y categoría Ahorro si aplica
+      if (!Array.isArray(DATA.trf)) DATA.trf = [];
+      const existingTrfSigs = new Set(DATA.trf.map(trfSig));
+      const existingTrfNoIdSigs = new Set(DATA.trf.map(t => `${t.f || ''}|${t.from || ''}|${t.to || ''}|${Number(t.a)||0}|${(t.t || '').trim()}`));
+
+      (incoming.trf || []).forEach(tr => {
+        if (!tr || !tr.f) return;
+        const sig1 = trfSig(tr);
+        const sig2 = `${tr.f || ''}|${tr.from || ''}|${tr.to || ''}|${Number(tr.a)||0}|${(tr.t || '').trim()}`;
+        if (existingTrfSigs.has(sig1) || existingTrfNoIdSigs.has(sig2)) return;
+
+        DATA.trf.push(tr);
+        existingTrfSigs.add(sig1);
+        existingTrfNoIdSigs.add(sig2);
+        addedTrf++;
+
+        const imp = Number(tr.a) || 0;
+        const fromObj = (DATA.pos || []).find(p => p.id === tr.from);
+        const toObj = (DATA.pos || []).find(p => p.id === tr.to);
+        if (fromObj) fromObj.v = +(fromObj.v - imp).toFixed(2);
+        if (toObj) toObj.v = +(toObj.v + imp).toFixed(2);
+
+        if (tr.aho === 1 || tr.cat === 'Ahorro') {
+          const yr = tr.f.slice(0, 4);
+          const mIdx = parseInt(tr.f.slice(5, 7), 10) - 1;
+          if (mIdx >= 0 && mIdx < 12) {
+            if (!DATA.months[yr]) DATA.months[yr] = {};
+            if (!DATA.months[yr]['Ahorro']) DATA.months[yr]['Ahorro'] = Array(12).fill(0);
+            DATA.months[yr]['Ahorro'][mIdx] = +(DATA.months[yr]['Ahorro'][mIdx] + imp).toFixed(2);
+          }
+        }
+      });
+
+      // 4. Merge ops (operaciones de inversión) + actualizar posiciones y liquidez
+      if (!Array.isArray(DATA.ops)) DATA.ops = [];
+      const existingOpSigs = new Set(DATA.ops.map(opSig));
+      (incoming.ops || []).forEach(op => {
+        if (!op || !op.f) return;
+        const sig = opSig(op);
+        if (existingOpSigs.has(sig)) return;
+
+        DATA.ops.push(op);
+        existingOpSigs.add(sig);
+        addedOps++;
+
+        const isBuy = (op.t || '').toLowerCase().includes('comp') || op.t === 'buy' || op.tp === 'c';
+        const sign = isBuy ? 1 : -1;
+        const imp = Number(op.a) || 0;
+        const canon = Number(op.fee) || 0;
+        const asset = (DATA.pos || []).find(p => p.id === op.pid || p.n === op.p);
+        if (asset) {
+          asset.ap = Math.max(0, +((Number(asset.ap) || 0) + sign * imp).toFixed(2));
+          asset.v = Math.max(0, +((Number(asset.v) || 0) + sign * imp).toFixed(2));
+        }
+        if (op.acc) {
+          const cashAcc = (DATA.pos || []).find(p => p.id === op.acc);
+          if (cashAcc) {
+            const cashDelta = isBuy ? -(imp + canon) : (imp - canon);
+            cashAcc.v = +((Number(cashAcc.v) || 0) + cashDelta).toFixed(2);
+          }
+        }
+      });
+
+      // 5. Merge vlog (valoraciones históricas) sin sobrescribir saldos actuales más recientes
+      if (!Array.isArray(DATA.vlog)) DATA.vlog = [];
+      const existingVlogSigs = new Set(DATA.vlog.map(vlogSig));
+      (incoming.vlog || []).forEach(vl => {
+        if (!vl || !vl.f) return;
+        const sig = vlogSig(vl);
+        if (existingVlogSigs.has(sig)) return;
+        DATA.vlog.push(vl);
+        existingVlogSigs.add(sig);
+        addedVlog++;
+      });
+
+      // 6. Si la app actual estaba vacía (sin posiciones), adoptar posiciones e históricos del archivo entrante
+      if ((!DATA.pos || DATA.pos.length === 0) && Array.isArray(incoming.pos) && incoming.pos.length > 0) {
+        DATA.pos = incoming.pos;
+        if (incoming.months) DATA.months = { ...incoming.months, ...DATA.months };
+        if (incoming.snaps) DATA.snaps = { ...incoming.snaps, ...DATA.snaps };
+        if (incoming.hist) DATA.hist = { ...incoming.hist, ...DATA.hist };
+        if (incoming.histN) DATA.histN = { ...incoming.histN, ...DATA.histN };
+        if (incoming.yearly) DATA.yearly = { ...incoming.yearly, ...DATA.yearly };
+      } else if (Array.isArray(incoming.pos)) {
+        // Añadir cuentas/activos nuevos que no existieran en la app actual
+        const existingPosIds = new Set((DATA.pos || []).map(p => p.id));
+        incoming.pos.forEach(p => {
+          if (p && p.id && !existingPosIds.has(p.id)) {
+            DATA.pos.push(p);
+            existingPosIds.add(p.id);
+          }
+        });
+      }
+
+      // Ordenar cronológicamente
+      DATA.movs.sort((a, b) => (a.f || '').localeCompare(b.f || ''));
+      DATA.trf.sort((a, b) => (a.f || '').localeCompare(b.f || ''));
+      DATA.ops.sort((a, b) => (a.f || '').localeCompare(b.f || ''));
+      DATA.vlog.sort((a, b) => (a.f || '').localeCompare(b.f || ''));
+
+      saveState();
+      populateControls(false);
+      renderAll();
+
+      alert(
+        `Fusión completada sin sobrescribir tus datos existentes:\n\n` +
+        `• Movimientos nuevos añadidos: ${addedMovs}\n` +
+        `• Traspasos nuevos añadidos: ${addedTrf}\n` +
+        `• Operaciones de inversión añadidas: ${addedOps}\n` +
+        `• Registros de valoración añadidos: ${addedVlog}`
+      );
+}
+
+function mergeJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const incoming = JSON.parse(e.target.result);
+      processMergeObject(incoming);
+      ev.target.value = '';
+    } catch (err) {
+      alert('Error al fusionar el JSON: ' + err.message);
+    }
+  };
+  reader.onerror = () => {
+    alert('Android/Xiaomi bloqueó la lectura directa del archivo. Usa el botón "Pegar / Copiar JSON" para fusionarlo sin restricciones.');
+  };
+  reader.readAsText(file);
+}
+
+function openJsonTextModal() {
+  document.getElementById('jsonTextModal').style.display = 'flex';
+}
+
+function closeJsonTextModal() {
+  document.getElementById('jsonTextModal').style.display = 'none';
+}
+
+async function pasteFromClipboardToBox() {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) return alert('El portapapeles está vacío.');
+    document.getElementById('jsonTextArea').value = text;
+  } catch (err) {
+    alert('Pulsa dentro del recuadro blanco y selecciona "Pegar" en el menú de tu teclado.');
+  }
+}
+
+async function copyCurrentJsonToClipboard() {
+  const jsonStr = JSON.stringify(DATA);
+  try {
+    await navigator.clipboard.writeText(jsonStr);
+    alert('Copia JSON actual copiada al portapapeles. Ya puedes pegarla en WhatsApp, Google Keep o en tu PC.');
+  } catch (err) {
+    const box = document.getElementById('jsonTextArea');
+    box.value = jsonStr;
+    box.select();
+    document.execCommand('copy');
+    alert('Copia JSON generada en el cuadro y copiada al portapapeles.');
+  }
+}
+
+function applyJsonFromText(isMerge) {
+  const raw = document.getElementById('jsonTextArea').value.trim();
+  if (!raw) return alert('Pega primero el texto JSON dentro del recuadro.');
+  try {
+    const parsed = JSON.parse(raw);
+    if (isMerge) {
+      processMergeObject(parsed);
+    } else {
+      processImportObject(parsed);
+      alert('Copia JSON importada correctamente. Mostrando el mes en curso.');
+    }
+    document.getElementById('jsonTextArea').value = '';
+    closeJsonTextModal();
+  } catch (err) {
+    alert('El texto pegado no es un JSON válido. Asegúrate de copiarlo completo desde { hasta }: ' + err.message);
+  }
 }
 
 function exportJSON() {
@@ -1615,7 +1896,10 @@ function renderAll() {
         <strong style="color:var(--amber);">No hay datos cargados en esta ventana del navegador</strong>
         <div style="font-size:.84rem; color:var(--muted);">Haz clic en <b>Importar JSON</b> y selecciona tu archivo de copia de seguridad para cargar todos tus gastos, ingresos y patrimonio.</div>
       </div>
-      <button class="primary" onclick="document.getElementById('importFile').click()">Cargar archivo JSON ahora</button>
+      <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+        <button class="primary" onclick="document.getElementById('importFile').click()">Cargar archivo JSON</button>
+        <button style="border-color: rgba(167,139,250,.6); color: var(--purple); background: rgba(167,139,250,.15); font-weight: 600;" onclick="openJsonTextModal()">Pegar texto JSON (Móvil)</button>
+      </div>
     </div>
   ` : '';
 

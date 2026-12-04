@@ -1,4 +1,4 @@
-const CACHE_NAME = 'conta-personal-pwa-v7.1';
+const CACHE_NAME = 'conta-personal-pwa-v7.3';
 const ASSETS = [
   './',
   './index.html',
