@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>Conta Personal v7.1 Mobile — App Móvil & PWA</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --red: #f43f5e;
+    --amber: #f59e0b;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 4rem; }
+  header {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .brand { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: .6rem; }
+  .badge { background: rgba(56,189,248,.15); color: var(--accent); font-size: .75rem; padding: .2rem .55rem; border-radius: 999px; border: 1px solid rgba(56,189,248,.3); }
+  .controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  select, input, button {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: .5rem .8rem; border-radius: .5rem; font-size: .875rem;
+  }
+  select.period-highlight { border-color: var(--accent); font-weight: 600; }
+  button { cursor: pointer; font-weight: 500; transition: .15s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { opacity: .9; color: #0f172a; }
+  button.danger { border-color: rgba(244,63,94,.4); color: var(--red); background: rgba(244,63,94,.08); }
+  button.danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  button.sm { padding: .28rem .55rem; font-size: .76rem; }
+  nav.tabs {
+    display: flex; gap: .5rem; padding: 1rem 2rem 0; border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  nav.tabs button {
+    border: none; border-bottom: 2px solid transparent; border-radius: 0;
+    background: transparent; color: var(--muted); padding: .75rem 1rem; font-weight: 600;
+  }
+  nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main { max-width: 1440px; margin: 1.5rem auto; padding: 0 2rem; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .period-banner {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+    background: linear-gradient(90deg, rgba(56,189,248,.12), rgba(30,41,59,.9));
+    border: 1px solid rgba(56,189,248,.35); border-radius: .75rem;
+    padding: .85rem 1.25rem; margin-bottom: 1.25rem;
+  }
+  .period-banner .title { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+  .period-banner .desc { font-size: .83rem; color: var(--muted); }
+  .empty-alert {
+    background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.45);
+    border-radius: .75rem; padding: 1rem 1.25rem; margin-bottom: 1.25rem;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+  }
+  .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: .75rem; padding: 1.15rem;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .kpi .label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; display: flex; justify-content: space-between; align-items: center; }
+  .kpi .val { font-size: 1.65rem; font-weight: 700; margin: .35rem 0; }
+  .kpi .sub { font-size: .8rem; color: var(--muted); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .warn { color: var(--amber); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: .75rem;
+    padding: 1.25rem; margin-bottom: 1.5rem; overflow-x: auto;
+  }
+  .card h2 { font-size: 1.05rem; margin-bottom: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+  th, td { padding: .6rem .75rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 2; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; }
+  tr:hover td { background: var(--card-hover); }
+  tr.row-ahorro td { background: rgba(16,185,129,.09); font-weight: 700; }
+  tr.row-total-inv td { background: rgba(56,189,248,.11); border-top: 2px solid rgba(56,189,248,.45); font-weight: 700; }
+  .pill { padding: .15rem .5rem; border-radius: .35rem; font-size: .75rem; font-weight: 600; }
+  .pill-i { background: rgba(16,185,129,.15); color: var(--green); }
+  .pill-g { background: rgba(244,63,94,.15); color: var(--red); }
+  .pill-x { background: rgba(245,158,11,.15); color: var(--amber); }
+  .pill-a { background: rgba(167,139,250,.15); color: var(--purple); }
+  .pill-r { background: rgba(56,189,248,.15); color: var(--accent); }
+  .progress-bar { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: .5rem; }
+  .progress-fill { height: 100%; transition: width .25s ease; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .75rem; margin-bottom: .5rem; align-items: end; }
+  .field-grp { display: flex; flex-direction: column; gap: .3rem; }
+  .field-grp label { font-size: .75rem; color: var(--muted); font-weight: 600; }
+  .target-box {
+    margin-top: .65rem; padding-top: .65rem; border-top: 1px dashed var(--border);
+    font-size: .8rem;
+  }
+  .target-header { display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: .35rem; }
+  .target-input {
+    width: 95px; padding: .2rem .45rem; font-size: .8rem; text-align: right;
+    background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: .35rem;
+  }
+  .target-stats { display: flex; justify-content: space-between; margin-top: .4rem; font-weight: 600; }
+  .inline-val-input {
+    width: 105px; padding: .3rem .5rem; text-align: right; font-weight: 600;
+    background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: .4rem;
+  }
+  .inline-val-input:focus { border-color: var(--accent); outline: none; }
+  .ai-compare-bar {
+    background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.3);
+    border-radius: .65rem; padding: .85rem 1rem; margin-bottom: 1rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+  }
+  .ai-compare-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+  .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-top: .75rem; }
+  .ai-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: .65rem; padding: 1rem;
+  }
+  .ai-box.highlight-compare {
+    border-color: rgba(167,139,250,.45);
+    background: linear-gradient(180deg, rgba(167,139,250,.07), rgba(15,23,42,.95));
+  }
+  .ai-box h3 { font-size: .92rem; color: var(--accent); margin-bottom: .5rem; display: flex; align-items: center; gap: .4rem; }
+  .ai-box.highlight-compare h3 { color: var(--purple); }
+  .ai-box ul { margin-left: 1.15rem; font-size: .86rem; display: grid; gap: .45rem; }
+  .ai-advice {
+    background: linear-gradient(135deg, rgba(16,185,129,.08), rgba(56,189,248,.08));
+    border: 1px solid rgba(16,185,129,.35); border-radius: .65rem; padding: 1.1rem; margin-top: 1rem;
+  }
+  .ai-advice h3 { color: var(--green); font-size: .98rem; margin-bottom: .5rem; }
+  .ai-advice ul { margin-left: 1.2rem; font-size: .88rem; display: grid; gap: .45rem; }
+
+  /* MOBILE & TOUCH OPTIMIZATIONS (v7.1) */
+  html { -webkit-tap-highlight-color: transparent; }
+  body { padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)); }
+  
+  /* Bottom Navigation Bar for Mobile */
+  nav.bottom-nav {
+    display: none;
+  }
+  .fab-add {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    header {
+      padding: .75rem 1rem;
+      gap: .65rem;
+    }
+    .brand {
+      width: 100%;
+      justify-content: space-between;
+      font-size: 1.1rem;
+    }
+    .controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .45rem;
+    }
+    .controls select {
+      width: 100%;
+      min-height: 42px;
+      font-size: .9rem;
+    }
+    .controls label {
+      grid-column: 1 / -1;
+      padding: .25rem 0;
+      font-size: .84rem;
+    }
+    .controls button {
+      min-height: 40px;
+      font-size: .82rem;
+      padding: .45rem .5rem;
+      text-align: center;
+    }
+    
+    /* Hide top desktop tabs on mobile and use fixed bottom bar */
+    nav.tabs { display: none; }
+    nav.bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(30, 41, 59, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: .35rem .2rem calc(.4rem + env(safe-area-inset-bottom));
+      z-index: 90;
+    }
+    nav.bottom-nav button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .2rem;
+      padding: .35rem .15rem;
+      font-size: .68rem;
+      font-weight: 600;
+      border-radius: .5rem;
+      line-height: 1.15;
+    }
+    nav.bottom-nav button .nav-ico {
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+    nav.bottom-nav button.active {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    /* Floating Action Button (FAB) for fast mobile entry */
+    .fab-add {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: fixed;
+      right: 1rem;
+      bottom: calc(4.6rem + env(safe-area-inset-bottom));
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 1.65rem;
+      font-weight: 700;
+      border: none;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.45);
+      z-index: 85;
+    }
+    .fab-add:active {
+      transform: scale(0.94);
+    }
+
+    main {
+      margin: 1rem auto;
+      padding: 0 .85rem;
+    }
+    .period-banner {
+      padding: .75rem .95rem;
+      margin-bottom: 1rem;
+    }
+    .period-banner .title { font-size: 1rem; }
+    .period-banner .desc { font-size: .8rem; }
+
+    .grid-kpi {
+      grid-template-columns: 1fr;
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+    .kpi {
+      padding: .95rem;
+    }
+    .kpi .val {
+      font-size: 1.45rem;
+    }
+    .grid-2 {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    .card {
+      padding: .95rem;
+      margin-bottom: 1rem;
+      border-radius: .65rem;
+    }
+    .card h2 {
+      font-size: .98rem;
+    }
+    .form-row {
+      grid-template-columns: 1fr;
+      gap: .65rem;
+    }
+    .field-grp input, .field-grp select, .field-grp button {
+      min-height: 44px;
+      font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+      width: 100%;
+    }
+    table {
+      font-size: .78rem;
+    }
+    th, td {
+      padding: .5rem .55rem;
+    }
+    .inline-val-input {
+      width: 90px;
+      min-height: 36px;
+      font-size: 15px;
+    }
+    button.sm {
+      min-height: 34px;
+      padding: .35rem .6rem;
+    }
+    .ai-grid {
+      grid-template-columns: 1fr;
+    }
+    .ai-compare-controls {
+      width: 100%;
+    }
+    .ai-compare-controls select {
+      width: 100%;
+      min-height: 42px;
+      font-size: 15px;
+    }
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>Conta Personal</span>
+    <span class="badge">v7.1 Mobile · Táctil & PWA</span>
+  </div>
+  <div class="controls">
+    <select id="yearSelect" class="period-highlight" title="Seleccionar Año"></select>
+    <select id="monthSelect" class="period-highlight" title="Seleccionar Año Completo o Mes concreto"></select>
+    <label style="font-size:.82rem; color:var(--muted); display:flex; align-items:center; gap:.35rem;">
+      <input type="checkbox" id="excludeImpCheck" checked> Excluir provisión impuestos
+    </label>
+    <button class="primary" onclick="document.getElementById('importFile').click()">Importar JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button onclick="exportJSON()">Exportar copia</button>
+    <button onclick="exportExcel()">Excel</button>
+    <button style="border-color: rgba(245,158,11,.6); color: var(--amber); background: rgba(245,158,11,.12); font-weight: 600;" onclick="openYearCloseModal()" title="Cerrar ejercicio actual, congelar foto patrimonial y abrir nuevo año contable">Cerrar Año</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="switchTab('dashboard', this)">Imagen Consolidada</button>
+  <button onclick="switchTab('patrimonio', this)">Patrimonio & Inversiones</button>
+  <button onclick="switchTab('mensual', this)">Desglose por Categoría</button>
+  <button onclick="switchTab('movimientos', this)">Ingresos, Gastos & Traspasos</button>
+  <button onclick="switchTab('auditoria', this)">Auditoría & Diagnóstico IA</button>
+</nav>
+
+<main>
+  <!-- TAB 1: IMAGEN CONSOLIDADA -->
+  <section id="tab-dashboard" class="section active">
+    <div id="emptyDataWarning"></div>
+    <div class="period-banner" id="periodBanner"></div>
+    <div class="grid-kpi" id="kpiContainer"></div>
+
+    <div class="card">
+      <h2 id="mainTableTitle"></h2>
+      <table id="resumenMensualTable"></table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 id="flowChartTitle"></h2>
+        <canvas id="flowChart" height="145"></canvas>
+      </div>
+      <div class="card">
+        <h2 id="catChartTitle"></h2>
+        <canvas id="catChart" height="145"></canvas>
+      </div>
+    </div>
+
+    <!-- ANÁLISIS HISTÓRICO CON GRÁFICA DE BARRAS DEL PATRIMONIO TOTAL + TABLA -->
+    <div class="card" id="histCard">
+      <h2>
+        <span>Evolución Histórica del Patrimonio Total Conseguido (2021 – Actual)</span>
+        <span style="font-size:.8rem; color:var(--muted); font-weight:400;" id="histPatModeNote"></span>
+      </h2>
+      <div style="margin-bottom: 1.25rem; max-width: 720px; height: 220px; margin-left: auto; margin-right: auto;">
+        <canvas id="histChart"></canvas>
+      </div>
+      <table id="histTable"></table>
+    </div>
+  </section>
+
+  <!-- TAB 2: PATRIMONIO & INVERSIONES -->
+  <section id="tab-patrimonio" class="section">
+    <div class="grid-kpi" id="patKpiContainer"></div>
+
+    <div class="card">
+      <h2>Objetivo Vivienda (<span id="casaObjLabel">50.000 €</span>)</h2>
+      <div style="display:flex; justify-content:space-between; font-size:.9rem;">
+        <span id="casaAcumText"></span>
+        <span id="casaPctText" style="font-weight:700;"></span>
+      </div>
+      <div class="progress-bar" style="height:10px;"><div class="progress-fill" id="casaBar" style="width:0%; background:linear-gradient(90deg, var(--accent), var(--green));"></div></div>
+    </div>
+
+    <!-- TARJETA 1: ACTUALIZAR ÚNICAMENTE EL VALOR DE MERCADO / SALDO -->
+    <div class="card">
+      <h2>
+        <span>Actualizar Únicamente el Valor de Mercado / Saldo (Sin Compra ni Venta)</span>
+        <span style="font-size:.8rem; color:var(--muted); font-weight:400;">Registra plusvalías/minusvalías latentes o ajuste de saldo con fecha en <code>vlog</code></span>
+      </h2>
+      <div class="form-row">
+        <div class="field-grp">
+          <label>Fecha valoración</label>
+          <input type="date" id="valFecha">
+        </div>
+        <div class="field-grp">
+          <label>Activo o Cuenta</label>
+          <select id="valAsset" onchange="syncValAssetPreview()"></select>
+        </div>
+        <div class="field-grp">
+          <label>Nuevo Valor Total (€)</label>
+          <input type="number" step="0.01" id="valNuevoImporte" placeholder="Ej. 3450.25">
+        </div>
+        <div class="field-grp">
+          <label>Nota / Referencia</label>
+          <input type="text" id="valNota" placeholder="Ej. Cierre mensual cartera">
+        </div>
+        <div class="field-grp">
+          <button class="primary" onclick="submitMarketValuation()">Actualizar Valor</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TARJETA 2: OPERACIONES DE COMPRA / VENTA CON GASTO / CANON -->
+    <div class="card">
+      <h2>
+        <span>Registrar Compra / Venta de Participaciones (con Gasto / Canon / Comisión)</span>
+        <span style="font-size:.8rem; color:var(--muted); font-weight:400;">El canon se descuenta del efectivo y se contabiliza automáticamente como gasto en <code>Comisiones</code></span>
+      </h2>
+      <div class="form-row">
+        <div class="field-grp">
+          <label>Fecha operación</label>
+          <input type="date" id="opFecha">
+        </div>
+        <div class="field-grp">
+          <label>Tipo</label>
+          <select id="opTipo">
+            <option value="compra">Compra / Suscripción (+)</option>
+            <option value="venta">Venta / Reembolso (-)</option>
+          </select>
+        </div>
+        <div class="field-grp">
+          <label>Activo destino</label>
+          <select id="opAsset"></select>
+        </div>
+        <div class="field-grp">
+          <label>Cuenta liquidez (cargo/abono)</label>
+          <select id="opCashAcc"></select>
+        </div>
+        <div class="field-grp">
+          <label>Importe bruto activo (€)</label>
+          <input type="number" step="0.01" id="opImporte" placeholder="Ej. 500.00">
+        </div>
+        <div class="field-grp">
+          <label>Gasto / Canon / Comisión (€)</label>
+          <input type="number" step="0.01" id="opCanon" placeholder="Ej. 1.50" value="0">
+        </div>
+        <div class="field-grp">
+          <label>Participaciones / Títulos (opc.)</label>
+          <input type="number" step="0.0001" id="opTitles" placeholder="Ej. 3.25">
+        </div>
+        <div class="field-grp">
+          <label>Nota / Ticker</label>
+          <input type="text" id="opNota" placeholder="Ej. Compra ETF + canon bolsa">
+        </div>
+        <div class="field-grp">
+          <button class="primary" onclick="addInvestmentOp()">Ejecutar Operación</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTUALIZACIÓN DE VALOR DE POSICIONES -->
+    <div class="card">
+      <h2>
+        <span>Posiciones Actuales — Actualización de Valor de Mercado</span>
+        <span style="font-size:.8rem; color:var(--muted); font-weight:400;">Edita un valor y pulsa Guardar, o restaura al anterior</span>
+      </h2>
+      <table id="posTable"></table>
+    </div>
+
+    <!-- HISTORIAL DE OPERACIONES DE INVERSIÓN (CON BORRADO Y REVERSIÓN) -->
+    <div class="card">
+      <h2>Historial de Operaciones de Inversión (<code>ops</code>) — Borrable con Reversión de Saldo</h2>
+      <table id="opsTable"></table>
+    </div>
+
+    <!-- HISTORIAL DE ACTUALIZACIONES DE VALORACIÓN (VLOG) CON BORRADO Y RESTAURACIÓN -->
+    <div class="card">
+      <h2>Historial de Actualizaciones de Valoración (<code>vlog</code>) — Borrable con Restauración</h2>
+      <table id="vlogTable"></table>
+    </div>
+  </section>
+
+  <!-- TAB 3: DESGLOSE POR CATEGORÍA -->
+  <section id="tab-mensual" class="section">
+    <div class="card">
+      <h2 id="catDetailTitle"></h2>
+      <table id="mensualTable"></table>
+    </div>
+  </section>
+
+  <!-- TAB 4: INTRODUCIR Y BORRAR INGRESOS / GASTOS / TRASPASOS -->
+  <section id="tab-movimientos" class="section">
+    <div class="card">
+      <h2>Nuevo Apunte de Ingreso, Gasto, Impuesto o Traspaso</h2>
+      <div class="form-row">
+        <div class="field-grp">
+          <label>Fecha</label>
+          <input type="date" id="mFecha">
+        </div>
+        <div class="field-grp">
+          <label>Naturaleza</label>
+          <select id="mTipoOp" onchange="toggleFormMode()">
+            <option value="gasto">Gasto (-)</option>
+            <option value="ingreso">Ingreso / Rendimiento (+)</option>
+            <option value="impuesto">Impuesto IRPF/IVA (-)</option>
+            <option value="trf">Traspaso entre cuentas (Neutro)</option>
+          </select>
+        </div>
+        <div class="field-grp" id="grpCat">
+          <label>Categoría</label>
+          <select id="mCat"></select>
+        </div>
+        <div class="field-grp">
+          <label>Importe (€)</label>
+          <input type="number" step="0.01" id="mImp" placeholder="0.00">
+        </div>
+        <div class="field-grp">
+          <label id="lblAccFrom">Cuenta</label>
+          <select id="mAcc"></select>
+        </div>
+        <div class="field-grp" id="grpAccTo" style="display:none">
+          <label>Cuenta destino</label>
+          <select id="mAccTo"></select>
+        </div>
+        <div class="field-grp" id="grpTrfAhorro" style="display:none">
+          <label>¿Contabilizar en Ahorro?</label>
+          <label style="display:flex; align-items:center; gap:.4rem; font-weight:500; color:var(--text); padding:.45rem 0; cursor:pointer;">
+            <input type="checkbox" id="mTrfAhorro" checked> Sumar a categoría Ahorro
+          </label>
+        </div>
+        <div class="field-grp">
+          <label>Concepto / Descripción</label>
+          <input type="text" id="mDesc" placeholder="Ej. Minuta cliente, Supermercado...">
+        </div>
+        <div class="field-grp">
+          <button class="primary" onclick="addEntry()">Guardar Apunte</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="movsTitle">Movimientos Registrados (Ingresos / Gastos / Impuestos)</h2>
+      <table id="movsTable"></table>
+    </div>
+
+    <div class="card">
+      <h2 id="trfTitle">Traspasos entre Cuentas Registrados (<code>trf</code>)</h2>
+      <table id="trfTable"></table>
+    </div>
+  </section>
+
+  <!-- TAB 5: AUDITORÍA & DIAGNÓSTICO IA -->
+  <section id="tab-auditoria" class="section">
+    <div class="card">
+      <h2>
+        <span>Diagnóstico Económico-Financiero Inteligente (<span id="aiScopeLabel"></span>)</span>
+        <span class="badge">Motor Analítico IA Local</span>
+      </h2>
+
+      <!-- SELECTOR DE COMPARATIVA INTERANUAL / INTERMENSUAL -->
+      <div class="ai-compare-bar">
+        <div>
+          <strong style="color:var(--accent); font-size:.9rem;">Comparativa Evolutiva de la Situación Financiera</strong>
+          <div style="font-size:.8rem; color:var(--muted);" id="aiCompareSubtitle">Compara ingresos, gastos, ahorro, patrimonio e inversión frente al año anterior o cualquier periodo elegido.</div>
+        </div>
+        <div class="ai-compare-controls">
+          <select id="aiCompareMode" onchange="onAICompareModeChange()" title="Modo de comparación">
+            <option value="prevYear">Vs. Año Anterior (mismo periodo)</option>
+            <option value="custom">Elegir Año y Mes de referencia...</option>
+          </select>
+          <select id="aiRefYear" style="display:none;" onchange="renderAll()" title="Año de referencia"></select>
+          <select id="aiRefMonth" style="display:none;" onchange="renderAll()" title="Mes de referencia"></select>
+        </div>
+      </div>
+
+      <div class="ai-grid" id="aiDiagnosisGrid"></div>
+      <div class="ai-advice" id="aiRecommendationsBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>Reglas de Integridad Contable Aplicadas en el Motor</h2>
+      <div id="auditDetails" style="font-size:.88rem; display:grid; gap:.8rem;"></div>
+    </div>
+  </section>
+</main>
+
+<!-- BOTÓN FLOTANTE RÁPIDO PARA MÓVIL -->
+<button class="fab-add" onclick="quickMobileAdd()" title="Nuevo apunte rápido">+</button>
+
+<!-- BARRA DE NAVEGACIÓN INFERIOR TÁCTIL (MÓVIL) -->
+<nav class="bottom-nav" aria-label="Navegación móvil">
+  <button class="active" data-tab="dashboard" onclick="switchTab('dashboard', this)">
+    <span class="nav-ico">📊</span>
+    <span>Resumen</span>
+  </button>
+  <button data-tab="patrimonio" onclick="switchTab('patrimonio', this)">
+    <span class="nav-ico">💼</span>
+    <span>Patrimonio</span>
+  </button>
+  <button data-tab="mensual" onclick="switchTab('mensual', this)">
+    <span class="nav-ico">🗂️</span>
+    <span>Categorías</span>
+  </button>
+  <button data-tab="movimientos" onclick="switchTab('movimientos', this)">
+    <span class="nav-ico">💸</span>
+    <span>Apuntes</span>
+  </button>
+  <button data-tab="auditoria" onclick="switchTab('auditoria', this)">
+    <span class="nav-ico">🤖</span>
+    <span>IA & Audit</span>
+  </button>
+</nav>
+
+<!-- MODAL DE CIERRE DE EJERCICIO CONTABLE -->
+<div id="yearCloseModal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,.78); z-index:100; align-items:center; justify-content:center; padding:1rem;">
+  <div style="background:var(--card); border:1px solid var(--border); border-radius:.85rem; max-width:640px; width:100%; padding:1.5rem; box-shadow:0 20px 45px rgba(0,0,0,.6);">
+    <h2 style="font-size:1.15rem; color:var(--amber); margin-bottom:.5rem; display:flex; justify-content:space-between; align-items:center;">
+      <span id="ycTitle">Cierre Contable del Ejercicio</span>
+      <button class="sm" onclick="closeYearCloseModal()">✕</button>
+    </h2>
+    <p style="font-size:.86rem; color:var(--muted); margin-bottom:1rem;" id="ycSubtitle"></p>
+    <div id="ycSummaryBox" style="background:var(--bg); border:1px solid var(--border); border-radius:.6rem; padding:1rem; font-size:.86rem; display:grid; gap:.55rem; margin-bottom:1.1rem;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:.6rem; flex-wrap:wrap;">
+      <button onclick="closeYearCloseModal()">Cancelar</button>
+      <button class="primary" id="ycConfirmBtn" onclick="executeYearClose()">Confirmar Cierre y Abrir Nuevo Año</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_FULL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+let DATA = {
+  cats: [
+    {n:"Sueldo",t:"i"},{n:"Turno de Oficio",t:"i"},{n:"Otros ingresos",t:"i"},
+    {n:"Intereses de cuenta",t:"r"},{n:"Dividendos",t:"r"},
+    {n:"Alquiler",t:"g"},{n:"Ocio",t:"g"},{n:"Vacaciones",t:"g"},{n:"Transporte",t:"g"},
+    {n:"otros gastos",t:"g"},{n:"Facturas",t:"g"},{n:"Comida",t:"g"},{n:"Comida a domicilio",t:"g"},
+    {n:"Suscripciones",t:"g"},{n:"No clasificable",t:"g"},{n:"Mutualidad",t:"g"},{n:"Deporte",t:"g"},
+    {n:"Cultura",t:"g"},{n:"REGALOS",t:"g"},{n:"Ropa",t:"g"},{n:"Café despacho",t:"g"},
+    {n:"Dieta",t:"g"},{n:"Sanidad",t:"g"},{n:"Teléfono",t:"g"},{n:"Gas",t:"g"},
+    {n:"Retirada efectivo",t:"g"},{n:"ICAM",t:"g"},{n:"Libros",t:"g"},{n:"Agua",t:"g"},
+    {n:"Luz",t:"g"},{n:"Comisiones",t:"g"},{n:"Deposito",t:"g"},{n:"Fianza",t:"g"},
+    {n:"Limpieza",t:"g"},{n:"Nespresso",t:"g"},{n:"Tintorería",t:"g"},{n:"Autonomo",t:"g"},
+    {n:"Cuenta Vivienda",t:"g"},
+    {n:"IRPF",t:"x"},{n:"IVA",t:"x"},{n:"Retenciones",t:"x"},
+    {n:"Ahorro",t:"a"},{n:"MyInvestor",t:"a"}
+  ],
+  months: {},
+  pos: [],
+  snaps: {},
+  hist: {2021:0,2022:9704.84,2023:6545.27,2024:16932.34,2025:35125.1},
+  histN: {2021:2107.54,2022:9704.85,2023:6558.27,2024:16392.34,2025:29924.61},
+  yearly: {
+    2021:{i:27859.23,x:5198.83,g:21000},
+    2022:{i:31984.82,x:11689.59,g:27227.15},
+    2023:{i:44600.67,g:36881.38,x:10695.85},
+    2024:{i:74303.46,g:43540.58,x:18972.97},
+    2025:{i:96008.85,g:54791.68,x:34229.56}
+  },
+  movs: [],
+  trf: [],
+  ops: [],
+  pays: [],
+  vlog: [],
+  casaObj: 50000,
+  gastoObjMensual: 3500
+};
+
+let flowChartInst = null;
+let catChartInst = null;
+let histChartInst = null;
+
+function fmt(n) {
+  return (n || 0).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+}
+
+function fmtDelta(n, pct = null, invertColors = false) {
+  const num = Number(n) || 0;
+  const sign = num >= 0 ? '+' : '';
+  const isGood = invertColors ? num <= 0 : num >= 0;
+  const cls = num === 0 ? '' : (isGood ? 'pos' : 'neg');
+  const pctStr = (pct !== null && isFinite(pct)) ? ` (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)` : '';
+  return `<span class="${cls}"><b>${sign}${fmt(num)}${pctStr}</b></span>`;
+}
+
+function ensureMonthsPopulated() {
+  if (!DATA.months) DATA.months = {};
+  const hasAnyMonths = Object.keys(DATA.months).some(yr =>
+    Object.values(DATA.months[yr] || {}).some(arr => Array.isArray(arr) && arr.some(v => Number(v) !== 0))
+  );
+  if (!hasAnyMonths && Array.isArray(DATA.movs) && DATA.movs.length > 0) {
+    DATA.movs.forEach(mv => {
+      if (!mv.f || !mv.c) return;
+      const yr = mv.f.slice(0, 4);
+      const mIdx = parseInt(mv.f.slice(5, 7), 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) {
+        if (!DATA.months[yr]) DATA.months[yr] = {};
+        if (!DATA.months[yr][mv.c]) DATA.months[yr][mv.c] = Array(12).fill(0);
+        DATA.months[yr][mv.c][mIdx] = +(DATA.months[yr][mv.c][mIdx] + (Number(mv.a) || 0)).toFixed(2);
+      }
+    });
+  }
+}
+
+function loadState() {
+  const candidateKeys = ['conta_v6_data', 'conta_v5_data', 'conta_v4_data', 'conta_v3_data', 'conta_data'];
+  let bestParsed = null;
+
+  for (const key of candidateKeys) {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const hasMonths = parsed.months && Object.keys(parsed.months).length > 0;
+          const hasPos = Array.isArray(parsed.pos) && parsed.pos.length > 0;
+          if (hasMonths || hasPos) {
+            bestParsed = parsed;
+            break;
+          }
+        }
+      } catch(e) {}
+    }
+  }
+
+  if (!bestParsed) {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        if (parsed && typeof parsed === 'object' && parsed.months && parsed.pos) {
+          bestParsed = parsed;
+          break;
+        }
+      } catch(e) {}
+    }
+  }
+
+  if (bestParsed) {
+    DATA = { ...DATA, ...bestParsed };
+    if (!DATA.gastoObjMensual) DATA.gastoObjMensual = 3500;
+    ensureMonthsPopulated();
+    saveState();
+  }
+
+  populateControls();
+  renderAll();
+}
+
+function saveState() {
+  localStorage.setItem('conta_v6_data', JSON.stringify(DATA));
+}
+
+function importJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const prevObj = DATA.gastoObjMensual || 3500;
+      DATA = { ...DATA, ...parsed };
+      if (!DATA.gastoObjMensual) DATA.gastoObjMensual = prevObj;
+      ensureMonthsPopulated();
+      saveState();
+      populateControls(true);
+      renderAll();
+      alert('Copia importada correctamente. Mostrando el mes en curso.');
+    } catch (err) {
+      alert('Error al leer el JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `conta-v6-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function exportExcel() {
+  const yr = document.getElementById('yearSelect').value;
+  const wb = XLSX.utils.book_new();
+  const rows = [['Categoría', 'Tipo', ...MESES, 'Total']];
+  const mData = DATA.months[yr] || {};
+  DATA.cats.forEach(c => {
+    const arr = mData[c.n] || Array(12).fill(0);
+    const tot = arr.reduce((a,b)=>a+b, 0);
+    rows.push([c.n, c.t, ...arr, tot]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, `Detalle_${yr}`);
+  XLSX.writeFile(wb, `Conta_${yr}.xlsx`);
+}
+
+let isInitialPeriodSet = false;
+
+function populateControls(forceCurrentDate = false) {
+  const now = new Date();
+  const realYear = String(now.getFullYear());
+  const realMonth = String(now.getMonth());
+
+  const ys = document.getElementById('yearSelect');
+  const prevYr = ys.value;
+  const yrSet = new Set([
+    ...Object.keys(DATA.months || {}),
+    ...Object.keys(DATA.yearly || {}),
+    ...Object.keys(DATA.histN || {})
+  ]);
+  (DATA.movs || []).forEach(mv => { if (mv.f && mv.f.length >= 4) yrSet.add(mv.f.slice(0, 4)); });
+  yrSet.add(realYear);
+  const years = Array.from(yrSet).sort().reverse();
+
+  ys.innerHTML = years.map(y => `<option value="${y}">Año ${y}</option>`).join('');
+  if ((!isInitialPeriodSet || forceCurrentDate) && years.includes(realYear)) {
+    ys.value = realYear;
+  } else if (prevYr && years.includes(prevYr)) {
+    ys.value = prevYr;
+  }
+  ys.onchange = renderAll;
+
+  const ms = document.getElementById('monthSelect');
+  const prevMs = ms.value;
+  ms.innerHTML = `<option value="ALL">Año completo</option>` +
+    MESES_FULL.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+
+  if (!isInitialPeriodSet || forceCurrentDate) {
+    ms.value = realMonth;
+    isInitialPeriodSet = true;
+  } else {
+    ms.value = prevMs || realMonth;
+  }
+  ms.onchange = renderAll;
+
+  // Poblar selectores del comparador IA
+  const aiRefYr = document.getElementById('aiRefYear');
+  const prevAiYr = aiRefYr.value;
+  aiRefYr.innerHTML = years.map(y => `<option value="${y}">Año ${y}</option>`).join('');
+  if (prevAiYr && years.includes(prevAiYr)) {
+    aiRefYr.value = prevAiYr;
+  } else {
+    const defaultRefYr = String(parseInt(ys.value, 10) - 1);
+    aiRefYr.value = years.includes(defaultRefYr) ? defaultRefYr : (years[1] || years[0]);
+  }
+
+  const aiRefMo = document.getElementById('aiRefMonth');
+  const prevAiMo = aiRefMo.value;
+  aiRefMo.innerHTML = `<option value="ALL">Año completo</option>` +
+    MESES_FULL.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+  aiRefMo.value = prevAiMo !== '' ? prevAiMo : ms.value;
+
+  toggleFormMode();
+
+  const allAccOpts = (DATA.pos || []).map(p => `<option value="${p.id}">${p.n} (${fmt(p.v)})</option>`).join('');
+  document.getElementById('mAcc').innerHTML = allAccOpts || '<option value="">Sin cuentas cargadas</option>';
+  document.getElementById('mAccTo').innerHTML = allAccOpts || '<option value="">Sin cuentas cargadas</option>';
+
+  const invAssets = (DATA.pos || []).filter(p => p.g !== 'Disponible' && p.g !== 'Fianzas');
+  const cashAccs = (DATA.pos || []).filter(p => p.g === 'Disponible');
+  document.getElementById('opAsset').innerHTML = invAssets.map(p => `<option value="${p.id}">${p.n} (${p.g})</option>`).join('');
+  document.getElementById('opCashAcc').innerHTML = `<option value="">Sin cargo en cuenta (externo)</option>` +
+    cashAccs.map(p => `<option value="${p.id}">${p.n} (${fmt(p.v)})</option>`).join('');
+
+  const valAssetSel = document.getElementById('valAsset');
+  const prevValSel = valAssetSel.value;
+  valAssetSel.innerHTML = (DATA.pos || []).map(p => `<option value="${p.id}">${p.n} (${p.g} · Actual: ${fmt(p.v)})</option>`).join('');
+  if (prevValSel && (DATA.pos || []).some(p => p.id === prevValSel)) valAssetSel.value = prevValSel;
+  syncValAssetPreview();
+
+  const today = new Date().toISOString().slice(0,10);
+  if (!document.getElementById('mFecha').value) document.getElementById('mFecha').value = today;
+  if (!document.getElementById('opFecha').value) document.getElementById('opFecha').value = today;
+  if (!document.getElementById('valFecha').value) document.getElementById('valFecha').value = today;
+  document.getElementById('excludeImpCheck').onchange = renderAll;
+}
+
+function onAICompareModeChange() {
+  const mode = document.getElementById('aiCompareMode').value;
+  const showCustom = mode === 'custom';
+  document.getElementById('aiRefYear').style.display = showCustom ? 'inline-block' : 'none';
+  document.getElementById('aiRefMonth').style.display = showCustom ? 'inline-block' : 'none';
+  renderAll();
+}
+
+function setPeriodScope(scopeVal) {
+  document.getElementById('monthSelect').value = String(scopeVal);
+  renderAll();
+}
+
+function updateGastoObjetivo(val) {
+  const num = parseFloat(val);
+  if (!isNaN(num) && num >= 0) {
+    DATA.gastoObjMensual = num;
+    saveState();
+    renderAll();
+  }
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button, nav.bottom-nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  // Sync both navbars
+  const tabIndexMap = { dashboard: 0, patrimonio: 1, mensual: 2, movimientos: 3, auditoria: 4 };
+  const idx = tabIndexMap[id];
+  const topBtns = document.querySelectorAll('nav.tabs button');
+  const botBtns = document.querySelectorAll('nav.bottom-nav button');
+  if (topBtns[idx]) topBtns[idx].classList.add('active');
+  if (botBtns[idx]) botBtns[idx].classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function quickMobileAdd() {
+  switchTab('movimientos', null);
+  setTimeout(() => {
+    const impInput = document.getElementById('mImp');
+    if (impInput) impInput.focus();
+  }, 150);
+}
+
+function toggleFormMode() {
+  const mode = document.getElementById('mTipoOp').value;
+  const isTrf = mode === 'trf';
+  document.getElementById('grpCat').style.display = isTrf ? 'none' : 'flex';
+  document.getElementById('grpAccTo').style.display = isTrf ? 'flex' : 'none';
+  document.getElementById('grpTrfAhorro').style.display = isTrf ? 'flex' : 'none';
+  document.getElementById('lblAccFrom').textContent = isTrf ? 'Cuenta origen' : 'Cuenta';
+
+  if (!isTrf) {
+    const catSel = document.getElementById('mCat');
+    const allowedTypes = mode === 'ingreso' ? ['i', 'r'] : (mode === 'impuesto' ? ['x'] : ['g']);
+    catSel.innerHTML = DATA.cats
+      .filter(c => allowedTypes.includes(c.t))
+      .map(c => `<option value="${c.n}">${c.n}</option>`).join('');
+  }
+}
+
+function addEntry() {
+  const f = document.getElementById('mFecha').value;
+  const mode = document.getElementById('mTipoOp').value;
+  const imp = parseFloat(document.getElementById('mImp').value);
+  const acc = document.getElementById('mAcc').value;
+  const desc = document.getElementById('mDesc').value;
+  if (!f || isNaN(imp) || imp <= 0) return alert('Introduce fecha e importe válido.');
+
+  const yr = f.slice(0, 4);
+  const mIdx = parseInt(f.slice(5, 7), 10) - 1;
+  const posObj = DATA.pos.find(p => p.id === acc);
+
+  if (mode === 'trf') {
+    const to = document.getElementById('mAccTo').value;
+    if (acc === to) return alert('Las cuentas origen y destino deben ser distintas.');
+    const toObj = DATA.pos.find(p => p.id === to);
+    const isAhorro = document.getElementById('mTrfAhorro').checked;
+    const trfCat = isAhorro ? 'Ahorro' : '';
+    DATA.trf.push({ id: Date.now() + Math.random(), f, from: acc, to, a: imp, t: desc, aho: isAhorro ? 1 : 0, cat: trfCat });
+    if (posObj) posObj.v = +(posObj.v - imp).toFixed(2);
+    if (toObj) toObj.v = +(toObj.v + imp).toFixed(2);
+    if (isAhorro && mIdx >= 0 && mIdx < 12) {
+      if (!DATA.months[yr]) DATA.months[yr] = {};
+      if (!DATA.months[yr]['Ahorro']) DATA.months[yr]['Ahorro'] = Array(12).fill(0);
+      DATA.months[yr]['Ahorro'][mIdx] = +(DATA.months[yr]['Ahorro'][mIdx] + imp).toFixed(2);
+    }
+  } else {
+    const catName = document.getElementById('mCat').value;
+    const isIncome = mode === 'ingreso';
+    const delta = isIncome ? imp : -imp;
+
+    DATA.movs.push({ id: Date.now() + Math.random(), f, c: catName, a: imp, t: desc, acc, ad: delta });
+    if (!DATA.months[yr]) DATA.months[yr] = {};
+    if (!DATA.months[yr][catName]) DATA.months[yr][catName] = Array(12).fill(0);
+    DATA.months[yr][catName][mIdx] = +(DATA.months[yr][catName][mIdx] + imp).toFixed(2);
+    if (posObj) posObj.v = +(posObj.v + delta).toFixed(2);
+  }
+
+  document.getElementById('mImp').value = '';
+  document.getElementById('mDesc').value = '';
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function deleteMov(idxInArray) {
+  const mv = DATA.movs[idxInArray];
+  if (!mv) return;
+  if (!confirm(`¿Borrar este apunte de ${mv.c} (${fmt(mv.a)}) del ${mv.f}? Se revertirá el importe en la tabla mensual y en la cuenta asociada.`)) return;
+
+  if (mv.f && mv.c) {
+    const yr = mv.f.slice(0, 4);
+    const mIdx = parseInt(mv.f.slice(5, 7), 10) - 1;
+    if (DATA.months[yr] && DATA.months[yr][mv.c] && mIdx >= 0 && mIdx < 12) {
+      DATA.months[yr][mv.c][mIdx] = Math.max(0, +(DATA.months[yr][mv.c][mIdx] - (Number(mv.a) || 0)).toFixed(2));
+    }
+  }
+
+  if (mv.acc) {
+    const posObj = DATA.pos.find(p => p.id === mv.acc);
+    if (posObj) {
+      const catObj = DATA.cats.find(c => c.n === mv.c);
+      const isIncome = catObj && (catObj.t === 'i' || catObj.t === 'r');
+      const originalDelta = typeof mv.ad === 'number' && mv.ad !== 0 ? mv.ad : (isIncome ? Number(mv.a) : -Number(mv.a));
+      posObj.v = +(posObj.v - originalDelta).toFixed(2);
+    }
+  }
+
+  DATA.movs.splice(idxInArray, 1);
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+
+function toggleTrfAhorro(idxInArray) {
+  const tr = DATA.trf[idxInArray];
+  if (!tr || !tr.f) return;
+  const imp = Number(tr.a) || 0;
+  const wasAho = tr.aho === 1 || tr.cat === 'Ahorro';
+  const nextAho = !wasAho;
+
+  tr.aho = nextAho ? 1 : 0;
+  tr.cat = nextAho ? 'Ahorro' : '';
+
+  const yr = tr.f.slice(0, 4);
+  const mIdx = parseInt(tr.f.slice(5, 7), 10) - 1;
+  if (mIdx >= 0 && mIdx < 12) {
+    if (!DATA.months[yr]) DATA.months[yr] = {};
+    if (!DATA.months[yr]['Ahorro']) DATA.months[yr]['Ahorro'] = Array(12).fill(0);
+    const delta = nextAho ? imp : -imp;
+    DATA.months[yr]['Ahorro'][mIdx] = Math.max(0, +(DATA.months[yr]['Ahorro'][mIdx] + delta).toFixed(2));
+  }
+
+  saveState();
+  renderAll();
+}
+
+function deleteTrf(idxInArray) {
+  const tr = DATA.trf[idxInArray];
+  if (!tr) return;
+  if (!confirm(`¿Borrar traspaso de ${fmt(tr.a)} (${tr.from} → ${tr.to}) del ${tr.f}? Se revertirán los saldos de ambas cuentas.`)) return;
+
+  const imp = Number(tr.a) || 0;
+  const fromObj = DATA.pos.find(p => p.id === tr.from);
+  const toObj = DATA.pos.find(p => p.id === tr.to);
+  if (fromObj) fromObj.v = +(fromObj.v + imp).toFixed(2);
+  if (toObj) toObj.v = +(toObj.v - imp).toFixed(2);
+
+  if ((tr.aho === 1 || tr.cat === 'Ahorro') && tr.f) {
+    const yr = tr.f.slice(0, 4);
+    const mIdx = parseInt(tr.f.slice(5, 7), 10) - 1;
+    if (DATA.months[yr] && DATA.months[yr]['Ahorro'] && mIdx >= 0 && mIdx < 12) {
+      DATA.months[yr]['Ahorro'][mIdx] = Math.max(0, +(DATA.months[yr]['Ahorro'][mIdx] - imp).toFixed(2));
+    }
+  }
+
+  DATA.trf.splice(idxInArray, 1);
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function syncValAssetPreview() {
+  const assetId = document.getElementById('valAsset').value;
+  const asset = (DATA.pos || []).find(p => p.id === assetId);
+  if (asset) {
+    document.getElementById('valNuevoImporte').value = Number(asset.v) || 0;
+  }
+}
+
+function submitMarketValuation() {
+  const f = document.getElementById('valFecha').value;
+  const assetId = document.getElementById('valAsset').value;
+  const newVal = parseFloat(document.getElementById('valNuevoImporte').value);
+  const nota = document.getElementById('valNota').value.trim();
+
+  if (!f || !assetId || isNaN(newVal) || newVal < 0) {
+    return alert('Selecciona activo/cuenta, fecha y un valor de mercado válido.');
+  }
+
+  const asset = DATA.pos.find(p => p.id === assetId);
+  if (!asset) return;
+
+  const oldVal = Number(asset.v) || 0;
+  const diff = +(newVal - oldVal).toFixed(2);
+  asset.v = +newVal.toFixed(2);
+  asset.u = f.split('-').reverse().join('/');
+
+  if (!DATA.vlog) DATA.vlog = [];
+  DATA.vlog.push({
+    id: Date.now() + Math.random(),
+    f,
+    pid: assetId,
+    v: asset.v,
+    prev: oldVal,
+    note: nota || `Actualización valor (${diff >= 0 ? '+' : ''}${fmt(diff)})`
+  });
+
+  document.getElementById('valNota').value = '';
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function addInvestmentOp() {
+  const f = document.getElementById('opFecha').value;
+  const tipo = document.getElementById('opTipo').value;
+  const assetId = document.getElementById('opAsset').value;
+  const cashId = document.getElementById('opCashAcc').value;
+  const imp = parseFloat(document.getElementById('opImporte').value);
+  const canon = Math.max(0, parseFloat(document.getElementById('opCanon').value) || 0);
+  const titles = parseFloat(document.getElementById('opTitles').value) || 0;
+  const nota = document.getElementById('opNota').value.trim();
+
+  if (!f || !assetId || isNaN(imp) || imp <= 0) {
+    return alert('Selecciona activo, fecha e importe bruto válido.');
+  }
+
+  const asset = DATA.pos.find(p => p.id === assetId);
+  if (!asset) return;
+
+  const isBuy = tipo === 'compra';
+  const sign = isBuy ? 1 : -1;
+  const prevVal = Number(asset.v) || 0;
+
+  asset.ap = Math.max(0, +((Number(asset.ap) || 0) + sign * imp).toFixed(2));
+  asset.v = Math.max(0, +(prevVal + sign * imp).toFixed(2));
+
+  const cashDelta = isBuy ? -(imp + canon) : (imp - canon);
+  if (cashId) {
+    const cashAcc = DATA.pos.find(p => p.id === cashId);
+    if (cashAcc) {
+      cashAcc.v = +((Number(cashAcc.v) || 0) + cashDelta).toFixed(2);
+    }
+  }
+
+  let feeMovId = null;
+  if (canon > 0) {
+    feeMovId = Date.now() + Math.random();
+    const yr = f.slice(0, 4);
+    const mIdx = parseInt(f.slice(5, 7), 10) - 1;
+    const feeCat = (DATA.cats || []).some(c => c.n === 'Comisiones') ? 'Comisiones' : 'otros gastos';
+    const feeDesc = `Canon/comisión ${isBuy ? 'compra' : 'venta'} ${asset.n}${nota ? ' (' + nota + ')' : ''}`;
+
+    if (!DATA.movs) DATA.movs = [];
+    DATA.movs.push({
+      id: feeMovId,
+      f,
+      c: feeCat,
+      a: +canon.toFixed(2),
+      t: feeDesc,
+      acc: cashId || '',
+      ad: -canon
+    });
+
+    if (mIdx >= 0 && mIdx < 12) {
+      if (!DATA.months[yr]) DATA.months[yr] = {};
+      if (!DATA.months[yr][feeCat]) DATA.months[yr][feeCat] = Array(12).fill(0);
+      DATA.months[yr][feeCat][mIdx] = +(DATA.months[yr][feeCat][mIdx] + canon).toFixed(2);
+    }
+  }
+
+  if (!DATA.ops) DATA.ops = [];
+  DATA.ops.push({
+    id: Date.now() + Math.random(),
+    f,
+    t: tipo,
+    tp: isBuy ? 'c' : 'v',
+    pid: assetId,
+    p: asset.n,
+    a: +imp.toFixed(2),
+    fee: +canon.toFixed(2),
+    feeMovId,
+    q: titles,
+    acc: cashId,
+    n: nota
+  });
+
+  if (!DATA.vlog) DATA.vlog = [];
+  DATA.vlog.push({
+    id: Date.now() + Math.random(),
+    f,
+    pid: assetId,
+    v: asset.v,
+    prev: prevVal,
+    note: `${isBuy ? 'Compra' : 'Venta'} ${fmt(imp)}${canon > 0 ? ' · Canon: ' + fmt(canon) : ''}`
+  });
+
+  document.getElementById('opImporte').value = '';
+  document.getElementById('opCanon').value = '0';
+  document.getElementById('opTitles').value = '';
+  document.getElementById('opNota').value = '';
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function deleteInvestmentOp(idxInArray) {
+  const op = DATA.ops[idxInArray];
+  if (!op) return;
+  const isBuy = (op.t || '').toLowerCase().includes('comp') || op.t === 'buy' || op.tp === 'c';
+  const canon = Number(op.fee) || 0;
+  if (!confirm(`¿Borrar operación de ${isBuy ? 'COMPRA' : 'VENTA'} en ${op.p || op.pid} por ${fmt(op.a)}${canon > 0 ? ` (y revertir canon de ${fmt(canon)})` : ''}?`)) return;
+
+  const sign = isBuy ? 1 : -1;
+  const imp = Number(op.a) || 0;
+  const asset = DATA.pos.find(p => p.id === op.pid || p.n === op.p);
+  if (asset) {
+    asset.ap = Math.max(0, +((Number(asset.ap) || 0) - sign * imp).toFixed(2));
+    asset.v = Math.max(0, +((Number(asset.v) || 0) - sign * imp).toFixed(2));
+  }
+  if (op.acc) {
+    const cashAcc = DATA.pos.find(p => p.id === op.acc);
+    if (cashAcc) {
+      const cashDelta = isBuy ? -(imp + canon) : (imp - canon);
+      cashAcc.v = +((Number(cashAcc.v) || 0) - cashDelta).toFixed(2);
+    }
+  }
+
+  if (canon > 0 && Array.isArray(DATA.movs)) {
+    const movIdx = op.feeMovId
+      ? DATA.movs.findIndex(m => m.id === op.feeMovId)
+      : DATA.movs.findIndex(m => m.f === op.f && Number(m.a) === canon && (m.c === 'Comisiones' || m.c === 'otros gastos'));
+    if (movIdx !== -1) {
+      const mv = DATA.movs[movIdx];
+      const yr = mv.f.slice(0, 4);
+      const mIdx = parseInt(mv.f.slice(5, 7), 10) - 1;
+      if (DATA.months[yr] && DATA.months[yr][mv.c] && mIdx >= 0 && mIdx < 12) {
+        DATA.months[yr][mv.c][mIdx] = Math.max(0, +(DATA.months[yr][mv.c][mIdx] - canon).toFixed(2));
+      }
+      DATA.movs.splice(movIdx, 1);
+    }
+  }
+
+  DATA.ops.splice(idxInArray, 1);
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function updatePositionMarketValue(assetId) {
+  const input = document.getElementById('val-input-' + assetId);
+  if (!input) return;
+  const newVal = parseFloat(input.value);
+  if (isNaN(newVal) || newVal < 0) return alert('Introduce un valor de mercado válido.');
+
+  const asset = DATA.pos.find(p => p.id === assetId);
+  if (!asset) return;
+
+  const oldVal = Number(asset.v) || 0;
+  asset.v = +newVal.toFixed(2);
+
+  if (!DATA.vlog) DATA.vlog = [];
+  DATA.vlog.push({
+    id: Date.now() + Math.random(),
+    f: new Date().toISOString().slice(0, 10),
+    pid: assetId, v: asset.v, prev: oldVal, note: 'Actualización manual'
+  });
+
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function deleteVlogEntry(idxInArray) {
+  const entry = DATA.vlog[idxInArray];
+  if (!entry) return;
+  const assetId = entry.pid || entry.p;
+  const asset = DATA.pos.find(p => p.id === assetId);
+  const hasPrev = typeof entry.prev === 'number';
+
+  const msg = hasPrev
+    ? `¿Borrar esta actualización (${asset ? asset.n : assetId}: ${fmt(entry.v)}) y restaurar su valor anterior (${fmt(entry.prev)})?`
+    : `¿Borrar este registro histórico (${asset ? asset.n : assetId}: ${fmt(entry.v)} del ${entry.f})?`;
+
+  if (!confirm(msg)) return;
+
+  if (hasPrev && asset) {
+    asset.v = +Number(entry.prev).toFixed(2);
+  } else if (asset) {
+    const prevLogs = DATA.vlog.slice(0, idxInArray).filter(x => (x.pid || x.p) === assetId);
+    if (prevLogs.length) {
+      asset.v = +Number(prevLogs[prevLogs.length - 1].v).toFixed(2);
+    }
+  }
+
+  DATA.vlog.splice(idxInArray, 1);
+  saveState();
+  populateControls();
+  renderAll();
+}
+
+function computeYearMetrics(yr) {
+  const mData = DATA.months[yr] || {};
+  const catType = {};
+  (DATA.cats || []).forEach(c => catType[c.n] = c.t);
+
+  const incM = Array(12).fill(0);
+  const rendM = Array(12).fill(0);
+  const gasM = Array(12).fill(0);
+  const impM = Array(12).fill(0);
+  const byCat = {};
+
+  Object.entries(mData).forEach(([cat, arr]) => {
+    const t = catType[cat] || 'g';
+    const safeArr = Array.isArray(arr) ? arr : Array(12).fill(0);
+    const sum = safeArr.reduce((a,b)=>a+(Number(b)||0), 0);
+    byCat[cat] = { t, sum, arr: safeArr };
+    safeArr.forEach((v, idx) => {
+      const val = Number(v) || 0;
+      if (t === 'i') incM[idx] += val;
+      else if (t === 'r') rendM[idx] += val;
+      else if (t === 'g') gasM[idx] += val;
+      else if (t === 'x') impM[idx] += val;
+    });
+  });
+
+  const ahorroRealM = incM.map((_, i) => incM[i] + rendM[i] - gasM[i] - impM[i]);
+  const activeMonthsCount = incM.filter((_, i) => incM[i] > 0 || gasM[i] > 1500).length || 11;
+
+  let totI = incM.reduce((a,b)=>a+b, 0);
+  let totR = rendM.reduce((a,b)=>a+b, 0);
+  let totG = gasM.reduce((a,b)=>a+b, 0);
+  let totX = impM.reduce((a,b)=>a+b, 0);
+  let hasMonthlyBreakdown = (totI + totR + totG + totX) > 0;
+
+  // Fallback a DATA.yearly si el año histórico solo tiene agregado anual
+  if (!hasMonthlyBreakdown && DATA.yearly && DATA.yearly[yr]) {
+    totI = Number(DATA.yearly[yr].i) || 0;
+    totG = Number(DATA.yearly[yr].g) || 0;
+    totX = Number(DATA.yearly[yr].x) || 0;
+  }
+
+  const totAhorroReal = hasMonthlyBreakdown
+    ? ahorroRealM.reduce((a,b)=>a+b, 0)
+    : (totI + totR - totG - totX);
+
+  return { incM, rendM, gasM, impM, ahorroRealM, totI, totR, totG, totX, totAhorroReal, byCat, activeMonthsCount, hasMonthlyBreakdown };
+}
+
+function getSliceMetrics(yr, monthVal) {
+  const ym = computeYearMetrics(yr);
+  const isMonth = monthVal !== 'ALL';
+  const idx = isMonth ? parseInt(monthVal, 10) : null;
+  const label = isMonth ? `${MESES_FULL[idx]} ${yr}` : `Año Completo ${yr}`;
+
+  const inc = isMonth ? (ym.incM[idx] + ym.rendM[idx]) : (ym.totI + ym.totR);
+  const gas = isMonth ? ym.gasM[idx] : ym.totG;
+  const imp = isMonth ? ym.impM[idx] : ym.totX;
+  const aho = isMonth ? ym.ahorroRealM[idx] : ym.totAhorroReal;
+
+  const catTotals = {};
+  Object.entries(ym.byCat).forEach(([cat, obj]) => {
+    if (obj.t === 'g') {
+      catTotals[cat] = isMonth ? (Number(obj.arr[idx]) || 0) : obj.sum;
+    }
+  });
+
+  return {
+    yr, isMonth, idx, label, inc, gas, imp, aho, catTotals,
+    hasMonthlyBreakdown: ym.hasMonthlyBreakdown
+  };
+}
+
+function computePatrimonio() {
+  const exclImp = document.getElementById('excludeImpCheck').checked;
+  let bruto = 0, impProv = 0, disponible = 0, inversion = 0, indisponible = 0, fianzas = 0;
+  let casaAcum = 0, plusvaliaInv = 0, aportadoInvTotal = 0, valorInvTotal = 0;
+  const invGroups = ['Largo plazo', 'Acciones', 'Crowdfunding', 'Indisponible'];
+
+  (DATA.pos || []).forEach(p => {
+    const val = Number(p.v) || 0;
+    const ap = Number(p.ap) || 0;
+    bruto += val;
+    if (p.imp) impProv += val;
+    if (p.casa) casaAcum += val;
+
+    if (p.g === 'Disponible') disponible += val;
+    else if (p.g === 'Indisponible') indisponible += val;
+    else if (p.g === 'Fianzas') fianzas += val;
+    else inversion += val;
+
+    if (invGroups.includes(p.g) && ap > 0 && p.id !== 'mut' && p.id !== 'checa') {
+      aportadoInvTotal += ap;
+      valorInvTotal += val;
+      plusvaliaInv += (val - ap);
+    }
+  });
+
+  const pctPlusvaliaInv = aportadoInvTotal > 0 ? ((plusvaliaInv / aportadoInvTotal) * 100) : 0;
+
+  const neto = exclImp ? (bruto - impProv) : bruto;
+  const selYr = document.getElementById('yearSelect') ? document.getElementById('yearSelect').value : String(new Date().getFullYear());
+  const prevYrKey = String(parseInt(selYr, 10) - 1);
+  const availSnapYears = Object.keys(DATA.snaps || {}).sort();
+  const baseSnapYr = (DATA.snaps && DATA.snaps[prevYrKey]) ? prevYrKey : (availSnapYears[availSnapYears.length - 1] || '2025');
+  const snapPrev = (DATA.snaps && DATA.snaps[baseSnapYr] && DATA.snaps[baseSnapYr].p) || {};
+
+  let sumSnapPrev = 0;
+  let sumActualHomogeneo = 0;
+  Object.entries(snapPrev).forEach(([id, vPrev]) => {
+    sumSnapPrev += Number(vPrev) || 0;
+    const cur = (DATA.pos || []).find(p => p.id === id);
+    if (cur) sumActualHomogeneo += Number(cur.v) || 0;
+  });
+
+  return {
+    bruto, neto, impProv, disponible, inversion, indisponible, fianzas,
+    casaAcum, plusvaliaInv, aportadoInvTotal, valorInvTotal, pctPlusvaliaInv, baseSnapYr,
+    sumSnap25: sumSnapPrev,
+    sumActualHomogeneo,
+    deltaHomogeneo: sumActualHomogeneo - sumSnapPrev
+  };
+}
+
+function renderAIDiagnosis(yr, m, pat) {
+  const monthSelVal = document.getElementById('monthSelect').value;
+  const curSlice = getSliceMetrics(yr, monthSelVal);
+
+  // Determinar periodo de referencia según selector de la pestaña Auditoría
+  const compareMode = document.getElementById('aiCompareMode').value;
+  let refYr = String(parseInt(yr, 10) - 1);
+  let refMonthVal = monthSelVal;
+
+  if (compareMode === 'custom') {
+    refYr = document.getElementById('aiRefYear').value || refYr;
+    refMonthVal = document.getElementById('aiRefMonth').value || 'ALL';
+  }
+
+  const refSlice = getSliceMetrics(refYr, refMonthVal);
+  document.getElementById('aiScopeLabel').textContent = `${curSlice.label} vs. ${refSlice.label}`;
+  document.getElementById('aiCompareSubtitle').innerHTML = `Comparando situación financiera de <b>${curSlice.label}</b> frente a <b>${refSlice.label}</b>.`;
+
+  const gastosOrdenados = Object.entries(m.byCat)
+    .filter(([_, obj]) => obj.t === 'g' && obj.sum > 0)
+    .sort((a,b) => b[1].sum - a[1].sum);
+  const top3Gastos = gastosOrdenados.slice(0, 3);
+  const pesoTop3 = m.totG > 0 ? ((top3Gastos.reduce((s, x) => s + x[1].sum, 0) / m.totG) * 100).toFixed(1) : '0.0';
+  const gastosFijos = (m.byCat['Alquiler']?.sum || 0) + (m.byCat['Mutualidad']?.sum || 0) + (m.byCat['ICAM']?.sum || 0) + (m.byCat['Suscripciones']?.sum || 0);
+  const gastosDiscrecionales = (m.byCat['Ocio']?.sum || 0) + (m.byCat['Vacaciones']?.sum || 0) + (m.byCat['Comida a domicilio']?.sum || 0) + (m.byCat['REGALOS']?.sum || 0);
+
+  const mesesActivos = MESES.map((nom, idx) => ({
+    nom, idx,
+    ing: m.incM[idx] + m.rendM[idx],
+    gas: m.gasM[idx],
+    imp: m.impM[idx],
+    aho: m.ahorroRealM[idx]
+  })).filter(x => x.ing > 0 || x.gas > 500);
+
+  const mejorMes = [...mesesActivos].sort((a,b) => b.aho - a.aho)[0];
+  const peorMes = [...mesesActivos].sort((a,b) => a.aho - b.aho)[0];
+  const mesesPositivos = mesesActivos.filter(x => x.aho > 0).length;
+
+  const invList = (DATA.pos || [])
+    .filter(p => ['Largo plazo','Acciones','Crowdfunding','Indisponible'].includes(p.g) && p.ap > 0 && p.id !== 'mut' && p.id !== 'checa')
+    .map(p => ({
+      n: p.n,
+      ap: Number(p.ap),
+      v: Number(p.v),
+      diff: Number(p.v) - Number(p.ap),
+      pct: ((Number(p.v) - Number(p.ap)) / Number(p.ap)) * 100
+    }))
+    .sort((a,b) => b.pct - a.pct);
+
+  const mejorInv = invList[0];
+  const peorInv = invList[invList.length - 1];
+
+  // Cálculo de deltas evolutivos (Actual vs Referencia)
+  const diffInc = curSlice.inc - refSlice.inc;
+  const pctInc = refSlice.inc > 0 ? (diffInc / refSlice.inc) * 100 : null;
+
+  const diffGas = curSlice.gas - refSlice.gas;
+  const pctGas = refSlice.gas > 0 ? (diffGas / refSlice.gas) * 100 : null;
+
+  const diffImp = curSlice.imp - refSlice.imp;
+  const pctImp = refSlice.imp > 0 ? (diffImp / refSlice.imp) * 100 : null;
+
+  const diffAho = curSlice.aho - refSlice.aho;
+  const pctAho = Math.abs(refSlice.aho) > 0 ? (diffAho / Math.abs(refSlice.aho)) * 100 : null;
+
+  // Variación por categoría de gasto entre ambos periodos
+  const allGasCats = new Set([...Object.keys(curSlice.catTotals), ...Object.keys(refSlice.catTotals)]);
+  const catDiffs = Array.from(allGasCats).map(c => ({
+    cat: c,
+    cur: curSlice.catTotals[c] || 0,
+    ref: refSlice.catTotals[c] || 0,
+    diff: (curSlice.catTotals[c] || 0) - (refSlice.catTotals[c] || 0)
+  }));
+  const mayorSubidaCat = [...catDiffs].filter(x => x.diff > 0).sort((a,b) => b.diff - a.diff)[0];
+  const mayorRecorteCat = [...catDiffs].filter(x => x.diff < 0).sort((a,b) => a.diff - b.diff)[0];
+
+  // Patrimonio e Inversión comparados contra cierre de refYr
+  const exclImp = document.getElementById('excludeImpCheck').checked;
+  const patRefHist = exclImp
+    ? Number((DATA.histN || {})[refYr])
+    : Number((DATA.hist || {})[refYr]);
+  const hasPatRef = !isNaN(patRefHist) && patRefHist > 0;
+  const patActualComp = exclImp ? pat.neto : pat.bruto;
+  const diffPat = hasPatRef ? (patActualComp - patRefHist) : null;
+  const pctPat = hasPatRef ? ((diffPat / patRefHist) * 100) : null;
+
+  const pctSign = pat.pctPlusvaliaInv >= 0 ? '+' : '';
+  const noDataWarningRef = (refSlice.isMonth && !refSlice.hasMonthlyBreakdown)
+    ? `<li class="warn"><em>Nota: Para ${refYr} solo constan totales anuales en históricos (sin desglose mes a mes). Cambia el selector de mes a "Año completo" para comparar el ejercicio ${refYr}.</em></li>`
+    : '';
+
+  document.getElementById('aiDiagnosisGrid').innerHTML = `
+    <div class="ai-box highlight-compare">
+      <h3>4. Evolución Comparada (${curSlice.label} vs. ${refSlice.label})</h3>
+      <ul>
+        ${noDataWarningRef}
+        <li><strong>Ingresos y Rendimientos:</strong> <b>${fmt(curSlice.inc)}</b> frente a ${fmt(refSlice.inc)} → ${fmtDelta(diffInc, pctInc)}.</li>
+        <li><strong>Gastos Operativos:</strong> <b>${fmt(curSlice.gas)}</b> frente a ${fmt(refSlice.gas)} → ${fmtDelta(diffGas, pctGas, true)}.</li>
+        ${mayorSubidaCat ? `<li><strong>Mayor incremento de gasto:</strong> <b>${mayorSubidaCat.cat}</b> (+${fmt(mayorSubidaCat.diff)}: de ${fmt(mayorSubidaCat.ref)} a ${fmt(mayorSubidaCat.cur)}).</li>` : ''}
+        ${mayorRecorteCat ? `<li><strong>Mayor ahorro/recorte por partida:</strong> <b>${mayorRecorteCat.cat}</b> (${fmt(mayorRecorteCat.diff)}: de ${fmt(mayorRecorteCat.ref)} a ${fmt(mayorRecorteCat.cur)}).</li>` : ''}
+        <li><strong>Impuestos pagados:</strong> <b>${fmt(curSlice.imp)}</b> vs. ${fmt(refSlice.imp)} → ${fmtDelta(diffImp, pctImp, true)}.</li>
+        <li><strong>Ahorro Operativo Neto:</strong> <b>${fmt(curSlice.aho)}</b> vs. ${fmt(refSlice.aho)} → ${fmtDelta(diffAho, pctAho)}.</li>
+        <li><strong>Patrimonio Total e Inversión:</strong> Patrimonio actual <b>${fmt(patActualComp)}</b>${hasPatRef ? ` vs. cierre ${refYr} (${fmt(patRefHist)}) → ${fmtDelta(diffPat, pctPat)}` : ''}. Cartera invertida: <b class="${pat.plusvaliaInv>=0?'pos':'neg'}">${pctSign}${pat.pctPlusvaliaInv.toFixed(2)}%</b> (${pat.plusvaliaInv>=0?'+':''}${fmt(pat.plusvaliaInv)} sobre ${fmt(pat.aportadoInvTotal)}).</li>
+      </ul>
+    </div>
+
+    <div class="ai-box">
+      <h3>1. Estructura de Gasto (Ejercicio ${yr})</h3>
+      <ul>
+        <li><strong>Concentración Top 3 (${pesoTop3}% del gasto):</strong> ${top3Gastos.length ? top3Gastos.map(g => `${g[0]} (${fmt(g[1].sum)})`).join(', ') : 'Sin gastos registrados'}.</li>
+        <li><strong>Carga fija estructural:</strong> Alquiler + previsión colegial + suscripciones suman <b>${fmt(gastosFijos)}</b> (${((gastosFijos/(m.totG||1))*100).toFixed(1)}% del gasto).</li>
+        <li><strong>Gasto discrecional / estilo de vida:</strong> Ocio, vacaciones, comida a domicilio y regalos ascienden a <b>${fmt(gastosDiscrecionales)}</b> (${fmt(gastosDiscrecionales / (m.activeMonthsCount||1))}/mes).</li>
+        <li><strong>Fugas hormiga detectadas:</strong> <em>No clasificable</em> (${fmt(m.byCat['No clasificable']?.sum || 0)}) y <em>Café despacho</em> (${fmt(m.byCat['Café despacho']?.sum || 0)}) suman <b>${fmt((m.byCat['No clasificable']?.sum || 0) + (m.byCat['Café despacho']?.sum || 0))}</b>.</li>
+      </ul>
+    </div>
+
+    <div class="ai-box">
+      <h3>2. Dinámica de Ahorro (Cuándo se ahorra)</h3>
+      <ul>
+        <li><strong>Estacionalidad de ingresos profesionales:</strong> Tu ahorro depende de picos de facturación. Solo <b>${mesesPositivos} de ${mesesActivos.length}</b> meses activos cerraron con flujo neto positivo.</li>
+        ${mejorMes ? `<li><strong>Mejor mes de ahorro:</strong> <b>${mejorMes.nom}</b> con <b class="pos">+${fmt(mejorMes.aho)}</b> (ingresos de ${fmt(mejorMes.ing)}).</li>` : ''}
+        ${peorMes ? `<li><strong>Mes de mayor drenaje de caja:</strong> <b>${peorMes.nom}</b> con <b class="neg">${fmt(peorMes.aho)}</b> (impactado por pagos trimestrales de IVA/IRPF de ${fmt(peorMes.imp)} y gasto de ${fmt(peorMes.gas)}).</li>` : ''}
+        <li><strong>Ahorro acumulado del ejercicio:</strong> <b class="pos">${fmt(m.totAhorroReal)}</b> tras cubrir ${fmt(m.totX)} en impuestos.</li>
+      </ul>
+    </div>
+
+    <div class="ai-box">
+      <h3>3. Rendimiento de Cartera (${pctSign}${pat.pctPlusvaliaInv.toFixed(2)}% Global)</h3>
+      <ul>
+        ${invList.length ? invList.map(iv => `<li><strong>${iv.n}:</strong> <span class="${iv.diff>=0?'pos':'neg'}"><b>${iv.diff>=0?'+':''}${iv.pct.toFixed(2)}%</b> (${iv.diff>=0?'+':''}${fmt(iv.diff)})</span> · Valor: ${fmt(iv.v)}</li>`).join('') : '<li>Importa tu archivo JSON para visualizar las posiciones de cartera.</li>'}
+        ${mejorInv ? `<li><strong>Líder en rentabilidad:</strong> <b>${mejorInv.n}</b> (+${mejorInv.pct.toFixed(2)}%).</li>` : ''}
+        ${peorInv && peorInv.diff < 0 ? `<li><strong>En terreno negativo:</strong> <b>${peorInv.n}</b> (${peorInv.pct.toFixed(2)}%), penalizado por volatilidad o tipo de cambio USD/EUR.</li>` : ''}
+      </ul>
+    </div>
+  `;
+
+  const faltaCasa = Math.max(0, (DATA.casaObj || 50000) - pat.casaAcum);
+  const tasaAhorroMensualMedia = m.totAhorroReal / (m.activeMonthsCount || 1);
+  const mesesParaCasa = tasaAhorroMensualMedia > 0 ? Math.ceil(faltaCasa / tasaAhorroMensualMedia) : null;
+  const provFiscal = pat.impProv;
+  const mediaTrimestralIVA_IRPF = m.totX / 4;
+
+  const veredictoEvolucion = diffAho >= 0
+    ? `<strong>Tendencia de ahorro positiva vs. ${refSlice.label}:</strong> Tu ahorro neto supera en <b class="pos">+${fmt(diffAho)}</b> al periodo de referencia. Mantén este diferencial destinándolo automáticamente a tu colchón de vivienda.`
+    : `<strong>Alerta de desviación frente a ${refSlice.label}:</strong> Tu ahorro neto es <b class="neg">${fmt(diffAho)}</b> inferior al periodo comparado${mayorSubidaCat ? `, impulsado principalmente por el repunte en <b>${mayorSubidaCat.cat}</b> (+${fmt(mayorSubidaCat.diff)})` : ''}. Revisa esa partida para recuperar el ritmo de acumulación.`;
+
+  document.getElementById('aiRecommendationsBox').innerHTML = `
+    <h3>Plan de Acción y Recomendaciones Financieras</h3>
+    <ul>
+      <li>${veredictoEvolucion}</li>
+      <li><strong>Blindaje fiscal trimestral (Prioridad Alta):</strong> Tus pagos trimestrales de impuestos promedian <b>${fmt(mediaTrimestralIVA_IRPF)}</b>, mientras que en <em>Openbank Impuestos</em> tienes actualmente <b>${fmt(provFiscal)}</b>. Reserva sistemáticamente el <strong>30% de cada factura cobrada</strong> en esa cuenta nada más entrar en BBVA para evitar tensiones de liquidez en enero, abril, julio y octubre.</li>
+      <li><strong>Aceleración del Objetivo Vivienda (50.000 €):</strong> Te faltan <b>${fmt(faltaCasa)}</b> (${(100 - (pat.casaAcum/(DATA.casaObj||50000))*100).toFixed(1)}%). Manteniendo tu ritmo medio de ahorro operativo real (<b>${fmt(tasaAhorroMensualMedia)}/mes</b>), alcanzarías el objetivo en aproximadamente <b>${mesesParaCasa ? mesesParaCasa + ' meses' : '—'}</b>. Evita destinar el ahorro vivienda a renta variable pura si piensas comprar en menos de 2–3 años; prioriza cuentas remuneradas/monetarios (Trade Republic).</li>
+      <li><strong>Estado global de inversiones (${pctSign}${pat.pctPlusvaliaInv.toFixed(2)}%):</strong> Tienes <b>${fmt(pat.valorInvTotal)}</b> invertidos frente a <b>${fmt(pat.aportadoInvTotal)}</b> aportados. Aprovecha caídas puntuales en <b>${peorInv ? peorInv.n : 'renta variable'}</b> solo si tu horizonte es a +5 años mediante aportaciones periódicas constantes (DCA).</li>
+    </ul>
+  `;
+}
+
+function renderAll() {
+  const yr = document.getElementById('yearSelect').value;
+  const monthSelVal = document.getElementById('monthSelect').value;
+  const isMonthMode = monthSelVal !== 'ALL';
+  const mIdx = isMonthMode ? parseInt(monthSelVal, 10) : null;
+
+  const m = computeYearMetrics(yr);
+  const pat = computePatrimonio();
+
+  const isDatasetEmpty = (m.totI + m.totR + m.totG + m.totX === 0) && (DATA.pos || []).length === 0;
+  document.getElementById('emptyDataWarning').innerHTML = isDatasetEmpty ? `
+    <div class="empty-alert">
+      <div>
+        <strong style="color:var(--amber);">No hay datos cargados en esta ventana del navegador</strong>
+        <div style="font-size:.84rem; color:var(--muted);">Haz clic en <b>Importar JSON</b> y selecciona tu archivo de copia de seguridad para cargar todos tus gastos, ingresos y patrimonio.</div>
+      </div>
+      <button class="primary" onclick="document.getElementById('importFile').click()">Cargar archivo JSON ahora</button>
+    </div>
+  ` : '';
+
+  const scopeLabel = isMonthMode ? `${MESES_FULL[mIdx]} ${yr}` : `Año Completo ${yr}`;
+  const scopeI = isMonthMode ? m.incM[mIdx] : m.totI;
+  const scopeR = isMonthMode ? m.rendM[mIdx] : m.totR;
+  const scopeIR = scopeI + scopeR;
+  const scopeG = isMonthMode ? m.gasM[mIdx] : m.totG;
+  const scopeX = isMonthMode ? m.impM[mIdx] : m.totX;
+  const scopeAhorro = isMonthMode ? m.ahorroRealM[mIdx] : m.totAhorroReal;
+
+  document.getElementById('periodBanner').innerHTML = `
+    <div>
+      <div class="title">Imagen Consolidada: ${scopeLabel}</div>
+      <div class="desc">${isMonthMode
+        ? `Mostrando exclusivamente los datos aislados de <b>${MESES_FULL[mIdx]} ${yr}</b> (sin totales anuales).`
+        : `Mostrando el ejercicio <b>${yr} completo</b> (${m.activeMonthsCount} meses activos). Haz clic en un mes para aislarlo.`
+      }</div>
+    </div>
+    <div style="display:flex; gap:.5rem; align-items:center;">
+      ${isMonthMode ? `<button class="primary" onclick="setPeriodScope('ALL')">← Volver a Año Completo ${yr}</button>` : ''}
+    </div>
+  `;
+
+  // Objetivo de gasto
+  const objBaseMensual = Number(DATA.gastoObjMensual) || 0;
+  const objPeriodo = isMonthMode ? objBaseMensual : (objBaseMensual * m.activeMonthsCount);
+  const diffObj = objPeriodo - scopeG;
+  const pctConsumido = objPeriodo > 0 ? (scopeG / objPeriodo) * 100 : 0;
+  const pctRestante = objPeriodo > 0 ? Math.max(0, ((objPeriodo - scopeG) / objPeriodo) * 100) : 0;
+  const excesoDinero = scopeG > objPeriodo ? (scopeG - objPeriodo) : 0;
+  const excesoPct = objPeriodo > 0 && scopeG > objPeriodo ? ((excesoDinero / objPeriodo) * 100) : 0;
+
+  let targetStatusHtml = '';
+  if (objBaseMensual <= 0) {
+    targetStatusHtml = `<div class="sub">Define un objetivo mensual para calcular margen o exceso.</div>`;
+  } else if (scopeG <= objPeriodo) {
+    targetStatusHtml = `
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, pctConsumido)}%; background:var(--green);"></div></div>
+      <div class="target-stats">
+        <span class="pos">Restante: ${fmt(diffObj)} (${pctRestante.toFixed(1)}%)</span>
+        <span style="color:var(--muted);">Exceso: 0,00 € (0,0%)</span>
+      </div>
+    `;
+  } else {
+    targetStatusHtml = `
+      <div class="progress-bar"><div class="progress-fill" style="width:100%; background:var(--red);"></div></div>
+      <div class="target-stats">
+        <span style="color:var(--muted);">Restante: 0,00 € (0,0%)</span>
+        <span class="neg">Exceso: +${fmt(excesoDinero)} (+${excesoPct.toFixed(1)}%)</span>
+      </div>
+    `;
+  }
+
+  const tasaAhorro = scopeIR > 0 ? ((scopeAhorro / scopeIR) * 100).toFixed(1) : '0.0';
+  const presionFiscal = scopeI > 0 ? ((scopeX / scopeI) * 100).toFixed(1) : '0.0';
+
+  document.getElementById('kpiContainer').innerHTML = `
+    <div class="kpi">
+      <div class="label">Ingresos (${scopeLabel})</div>
+      <div class="val pos">${fmt(scopeIR)}</div>
+      <div class="sub">Actividad: ${fmt(scopeI)} · Rendimientos: ${fmt(scopeR)}</div>
+    </div>
+
+    <div class="kpi" style="border-color: ${excesoDinero > 0 ? 'rgba(244,63,94,.5)' : 'var(--border)'};">
+      <div class="label">Gastos (${scopeLabel})</div>
+      <div class="val ${excesoDinero > 0 ? 'neg' : ''}">${fmt(scopeG)}</div>
+      <div class="sub">${isMonthMode ? 'Gasto operativo del mes' : `Media mensual: ${fmt(scopeG / m.activeMonthsCount)}/mes`}</div>
+      <div class="target-box">
+        <div class="target-header">
+          <span style="color:var(--muted);">${isMonthMode ? 'Gasto objetivo mes:' : `Objetivo (${m.activeMonthsCount}m × ${objBaseMensual}€):`}</span>
+          <span>
+            <input type="number" step="50" class="target-input" value="${objBaseMensual}" onchange="updateGastoObjetivo(this.value)"> €/mes
+          </span>
+        </div>
+        ${targetStatusHtml}
+      </div>
+    </div>
+
+    <div class="kpi">
+      <div class="label">Impuestos (${scopeLabel})</div>
+      <div class="val warn">${fmt(scopeX)}</div>
+      <div class="sub">Presión fiscal s/ ingresos: <b>${presionFiscal}%</b></div>
+    </div>
+
+    <div class="kpi">
+      <div class="label">Ahorro Operativo Real (${scopeLabel})</div>
+      <div class="val ${scopeAhorro>=0?'pos':'neg'}">${fmt(scopeAhorro)}</div>
+      <div class="sub">Tasa de ahorro del periodo: <b>${tasaAhorro}%</b></div>
+    </div>
+
+    <div class="kpi">
+      <div class="label">Patrimonio Neto Actual</div>
+      <div class="val">${fmt(pat.neto)}</div>
+      <div class="sub">Incremento homogéneo vs ${pat.baseSnapYr}: <b class="${pat.deltaHomogeneo>=0?'pos':'neg'}">${fmt(pat.deltaHomogeneo)}</b></div>
+    </div>
+  `;
+
+  // TABLA PRINCIPAL DEL RESUMEN
+  if (!isMonthMode) {
+    document.getElementById('mainTableTitle').innerHTML = `
+      <span>Imagen Mensual Consolidada — Año ${yr}</span>
+      <span style="font-size:.8rem; color:var(--muted); font-weight:400;">Pulsa sobre cualquier mes para aislar su vista</span>
+    `;
+    let resHtml = `<thead><tr><th>Concepto</th>${MESES.map((ms, i) => `<th style="cursor:pointer;" onclick="setPeriodScope(${i})">${ms}</th>`).join('')}<th>Total ${yr}</th><th>Media/Mes</th></tr></thead><tbody>`;
+
+    const buildRow = (label, arr, cls = '', rowCls = '') => {
+      const tot = arr.reduce((a,b)=>a+b, 0);
+      const avg = tot / m.activeMonthsCount;
+      return `<tr class="${rowCls}">
+        <td>${label}</td>
+        ${arr.map((v, i) => `<td style="cursor:pointer;" onclick="setPeriodScope(${i})" class="${cls === 'auto' ? (v>=0?'pos':'neg') : cls}">${v !== 0 ? v.toLocaleString('es-ES',{minimumFractionDigits:2, maximumFractionDigits:2}) : '—'}</td>`).join('')}
+        <td class="${cls === 'auto' ? (tot>=0?'pos':'neg') : cls}"><b>${fmt(tot)}</b></td>
+        <td style="color:var(--muted);">${fmt(avg)}</td>
+      </tr>`;
+    };
+
+    resHtml += buildRow('Ingresos Actividad (i)', m.incM, 'pos');
+    resHtml += buildRow('Rendimientos Capital (r)', m.rendM, 'pos');
+    resHtml += buildRow('Gastos Operativos (g)', m.gasM, 'neg');
+    resHtml += buildRow('Impuestos IRPF/IVA (x)', m.impM, 'warn');
+    resHtml += buildRow('Ahorro Operativo Real (I + R − G − X)', m.ahorroRealM, 'auto', 'row-ahorro');
+    resHtml += `</tbody>`;
+    document.getElementById('resumenMensualTable').innerHTML = resHtml;
+  } else {
+    document.getElementById('mainTableTitle').innerHTML = `
+      <span>Desglose Consolidado de ${MESES_FULL[mIdx]} ${yr} (solo partidas con movimiento en el mes)</span>
+      <span style="font-size:.8rem; color:var(--muted); font-weight:400;">Vista aislada del mes seleccionado</span>
+    `;
+    const activeCatsInMonth = Object.entries(m.byCat)
+      .filter(([_, obj]) => obj.t !== 'a' && (obj.arr[mIdx] || 0) !== 0)
+      .sort((a,b) => Math.abs(b[1].arr[mIdx]) - Math.abs(a[1].arr[mIdx]));
+
+    let singleHtml = `<thead><tr><th>Categoría</th><th>Tipo</th><th>Importe ${MESES_FULL[mIdx]}</th><th>% sobre Gasto / Ingreso del Mes</th></tr></thead><tbody>`;
+    activeCatsInMonth.forEach(([catName, obj]) => {
+      const val = obj.arr[mIdx] || 0;
+      const base = (obj.t === 'i' || obj.t === 'r') ? scopeIR : (obj.t === 'x' ? scopeI : scopeG);
+      const pct = base > 0 ? ((val / base) * 100).toFixed(1) + '%' : '—';
+      const valCls = (obj.t === 'i' || obj.t === 'r') ? 'pos' : (obj.t === 'x' ? 'warn' : 'neg');
+      singleHtml += `<tr>
+        <td><b>${catName}</b></td>
+        <td><span class="pill pill-${obj.t}">${obj.t.toUpperCase()}</span></td>
+        <td class="${valCls}"><b>${fmt(val)}</b></td>
+        <td style="color:var(--muted);">${pct}</td>
+      </tr>`;
+    });
+    if (!activeCatsInMonth.length) {
+      singleHtml += `<tr><td colspan="4" style="text-align:center; color:var(--muted);">Sin movimientos registrados en ${MESES_FULL[mIdx]} ${yr}</td></tr>`;
+    }
+    singleHtml += `</tbody>`;
+    document.getElementById('resumenMensualTable').innerHTML = singleHtml;
+  }
+
+  // GRÁFICOS DE FLUJO Y CATEGORÍAS
+  if (flowChartInst) flowChartInst.destroy();
+  if (!isMonthMode) {
+    document.getElementById('flowChartTitle').textContent = `Flujo de Caja Mensual Real (${yr})`;
+    flowChartInst = new Chart(document.getElementById('flowChart'), {
+      type: 'bar',
+      data: {
+        labels: MESES,
+        datasets: [
+          { label: 'Ingresos + Rend.', data: m.incM.map((v,i)=>v+m.rendM[i]), backgroundColor: '#10b981' },
+          { label: 'Gastos', data: m.gasM, backgroundColor: '#f43f5e' },
+          { label: 'Impuestos', data: m.impM, backgroundColor: '#f59e0b' },
+          { label: 'Ahorro Real', data: m.ahorroRealM, type: 'line', borderColor: '#38bdf8', tension: .25 }
+        ]
+      },
+      options: { plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+    });
+  } else {
+    document.getElementById('flowChartTitle').textContent = `Balance de ${MESES_FULL[mIdx]} ${yr}`;
+    flowChartInst = new Chart(document.getElementById('flowChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Ingresos + Rend.', 'Gastos', 'Impuestos', 'Ahorro Real'],
+        datasets: [{
+          label: `${MESES_FULL[mIdx]} ${yr}`,
+          data: [scopeIR, scopeG, scopeX, scopeAhorro],
+          backgroundColor: ['#10b981', '#f43f5e', '#f59e0b', scopeAhorro >= 0 ? '#38bdf8' : '#f43f5e']
+        }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+    });
+  }
+
+  document.getElementById('catChartTitle').textContent = `Distribución de Gastos (${scopeLabel})`;
+  const topCats = Object.entries(m.byCat)
+    .map(([cat, obj]) => ({ cat, t: obj.t, val: isMonthMode ? (obj.arr[mIdx] || 0) : obj.sum }))
+    .filter(item => item.t === 'g' && item.val > 0)
+    .sort((a,b) => b.val - a.val)
+    .slice(0, 8);
+
+  if (catChartInst) catChartInst.destroy();
+  catChartInst = new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: topCats.map(c => c.cat),
+      datasets: [{ data: topCats.map(c => c.val), backgroundColor: ['#38bdf8','#f43f5e','#f59e0b','#10b981','#a78bfa','#ec4899','#14b8a6','#64748b'] }]
+    },
+    options: { plugins: { legend: { position: 'right', labels: { color: '#cbd5e1' } } } }
+  });
+
+  // ANÁLISIS HISTÓRICO ANUAL
+  document.getElementById('histCard').style.display = isMonthMode ? 'none' : 'block';
+  if (!isMonthMode) {
+    const exclImp = document.getElementById('excludeImpCheck').checked;
+    document.getElementById('histPatModeNote').textContent = exclImp
+      ? 'Mostrando Patrimonio Neto Total (excluyendo provisión de impuestos)'
+      : 'Mostrando Patrimonio Bruto Total (incluyendo provisión de impuestos)';
+
+    const patSeriesSource = exclImp ? (DATA.histN || {}) : (DATA.hist || {});
+    const patYears = Object.keys(patSeriesSource).sort();
+    const patRows = patYears.map(y => ({
+      label: y,
+      patVal: Number(patSeriesSource[y]) || 0,
+      bruto: Number((DATA.hist || {})[y]) || 0,
+      neto: Number((DATA.histN || {})[y]) || 0,
+      isCurrent: false
+    }));
+
+    const latestActiveYr = Object.keys(DATA.months || {}).sort().pop() || String(new Date().getFullYear());
+    if (!patYears.includes(latestActiveYr)) {
+      const currentPatVal = exclImp ? pat.neto : pat.bruto;
+      patRows.push({
+        label: `${latestActiveYr} (En curso)`,
+        patVal: +currentPatVal.toFixed(2),
+        bruto: +pat.bruto.toFixed(2),
+        neto: +pat.neto.toFixed(2),
+        isCurrent: true
+      });
+    }
+
+    if (histChartInst) histChartInst.destroy();
+    histChartInst = new Chart(document.getElementById('histChart'), {
+      type: 'bar',
+      data: {
+        labels: patRows.map(r => r.label),
+        datasets: [
+          {
+            label: exclImp ? 'Patrimonio Neto Total (€)' : 'Patrimonio Bruto Total (€)',
+            data: patRows.map(r => r.patVal),
+            backgroundColor: patRows.map(r => r.isCurrent ? '#10b981' : '#38bdf8'),
+            borderRadius: 6,
+            maxBarThickness: 68
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#cbd5e1' } },
+          tooltip: {
+            callbacks: {
+              label: ctx => `Patrimonio Total Conseguido: ${fmt(ctx.parsed.y)}`
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#cbd5e1', font: { weight: '600' } }, grid: { color: 'rgba(51,65,85,.4)' } },
+          y: {
+            beginAtZero: true,
+            ticks: { color: '#94a3b8', callback: v => v.toLocaleString('es-ES') + ' €' },
+            grid: { color: 'rgba(51,65,85,.4)' }
+          }
+        }
+      }
+    });
+
+    let histHtml = `<thead><tr><th>Año</th><th>Patrimonio Neto</th><th>Patrimonio Bruto</th><th>Crecimiento Anual (€)</th><th>Crecimiento (%)</th></tr></thead><tbody>`;
+    patRows.forEach((r, idx) => {
+      const prev = idx > 0 ? patRows[idx - 1].patVal : null;
+      const diff = prev !== null ? (r.patVal - prev) : null;
+      const pct = (prev !== null && prev > 0) ? ((diff / prev) * 100).toFixed(1) + '%' : '—';
+      histHtml += `<tr style="${r.isCurrent ? 'background:rgba(16,185,129,.09)' : ''}">
+        <td><b>${r.label}</b></td>
+        <td class="pos"><b>${fmt(r.neto)}</b></td>
+        <td>${fmt(r.bruto)}</td>
+        <td class="${diff===null?'':(diff>=0?'pos':'neg')}">${diff===null ? 'Base inicial' : `${diff>=0?'+':''}${fmt(diff)}`}</td>
+        <td class="${diff===null?'':(diff>=0?'pos':'neg')}">${pct}</td>
+      </tr>`;
+    });
+    histHtml += `</tbody>`;
+    document.getElementById('histTable').innerHTML = histHtml;
+  }
+
+  // TAB 2: Patrimonio & Actualización de Valor
+  const pctSign = pat.pctPlusvaliaInv >= 0 ? '+' : '';
+  document.getElementById('patKpiContainer').innerHTML = `
+    <div class="kpi"><div class="label">Patrimonio Neto Real</div><div class="val">${fmt(pat.neto)}</div><div class="sub">Bruto: ${fmt(pat.bruto)}</div></div>
+    <div class="kpi"><div class="label">Liquidez Disponible Propia</div><div class="val pos">${fmt(pat.disponible - pat.impProv)}</div><div class="sub">+ ${fmt(pat.impProv)} provisión Hacienda</div></div>
+    <div class="kpi">
+      <div class="label">Inversión + Indisponible</div>
+      <div class="val">${fmt(pat.inversion + pat.indisponible)}</div>
+      <div class="sub">Inv: ${fmt(pat.inversion)} · Indisp: ${fmt(pat.indisponible)}<br>Plusv. total: <b class="${pat.plusvaliaInv>=0?'pos':'neg'}">${pat.plusvaliaInv>=0?'+':''}${fmt(pat.plusvaliaInv)} (${pctSign}${pat.pctPlusvaliaInv.toFixed(2)}%)</b></div>
+    </div>
+    <div class="kpi"><div class="label">Incremento Homogéneo vs ${pat.baseSnapYr}</div><div class="val ${pat.deltaHomogeneo>=0?'pos':'neg'}">${fmt(pat.deltaHomogeneo)}</div><div class="sub">Base cierre ${pat.baseSnapYr}: ${fmt(pat.sumSnap25)}</div></div>
+  `;
+
+  const casaPct = Math.min(100, (pat.casaAcum / (DATA.casaObj || 50000)) * 100);
+  document.getElementById('casaObjLabel').textContent = fmt(DATA.casaObj || 50000);
+  document.getElementById('casaAcumText').textContent = `Acumulado en activos vivienda: ${fmt(pat.casaAcum)}`;
+  document.getElementById('casaPctText').textContent = `${casaPct.toFixed(2)}%`;
+  document.getElementById('casaBar').style.width = casaPct + '%';
+
+  let posHtml = `<thead><tr><th>Activo / Cuenta</th><th>Grupo</th><th>Capital Aportado</th><th>Valor Actual (€)</th><th>Actualizar Valor</th><th>Plusvalía (€ y %)</th><th>Casa</th></tr></thead><tbody>`;
+  (DATA.pos || []).forEach(p => {
+    const isInv = ['Largo plazo','Acciones','Crowdfunding','Indisponible'].includes(p.g) && p.id !== 'mut' && p.id !== 'checa';
+    const pl = isInv && p.ap > 0 ? (p.v - p.ap) : null;
+    const plPct = isInv && p.ap > 0 ? (((p.v - p.ap) / p.ap) * 100).toFixed(2) + '%' : '';
+    const plSign = pl !== null && pl >= 0 ? '+' : '';
+    posHtml += `<tr>
+      <td><b>${p.n}</b> ${p.imp ? '<span class="pill pill-x">Hacienda</span>' : ''}</td>
+      <td>${p.g}</td>
+      <td>${isInv ? fmt(p.ap) : '—'}</td>
+      <td><b>${fmt(p.v)}</b></td>
+      <td>
+        <input type="number" step="0.01" id="val-input-${p.id}" class="inline-val-input" value="${p.v}">
+        <button class="sm" onclick="updatePositionMarketValue('${p.id}')">Guardar</button>
+      </td>
+      <td class="${pl===null?'':(pl>=0?'pos':'neg')}">${pl===null ? 'Flujo' : `${plSign}${fmt(pl)} (${plSign}${plPct})`}</td>
+      <td>${p.casa ? 'Sí' : 'No'}</td>
+    </tr>`;
+  });
+
+  if (pat.aportadoInvTotal > 0) {
+    const totSign = pat.plusvaliaInv >= 0 ? '+' : '';
+    posHtml += `<tr class="row-total-inv">
+      <td>TOTAL CARTERA INVERTIDA (Planes, Fondos, ETF, Acciones...)</td>
+      <td>Inversión</td>
+      <td>${fmt(pat.aportadoInvTotal)}</td>
+      <td>${fmt(pat.valorInvTotal)}</td>
+      <td style="color:var(--muted); font-weight:400;">Rentabilidad global:</td>
+      <td class="${pat.plusvaliaInv>=0?'pos':'neg'}">${totSign}${fmt(pat.plusvaliaInv)} (${totSign}${pat.pctPlusvaliaInv.toFixed(2)}%)</td>
+      <td>—</td>
+    </tr>`;
+  }
+
+  posHtml += `</tbody>`;
+  document.getElementById('posTable').innerHTML = posHtml;
+
+  const opsIndexed = (DATA.ops || []).map((o, idx) => ({ o, idx })).reverse();
+  let opsHtml = `<thead><tr><th>Fecha</th><th>Tipo</th><th>Activo</th><th>Importe Bruto</th><th>Gasto / Canon</th><th>Neto Caja</th><th>Títulos</th><th>Cuenta Liquidez</th><th>Nota</th><th>Acción</th></tr></thead><tbody>`;
+  opsIndexed.slice(0, 40).forEach(({ o, idx }) => {
+    const isBuy = (o.t || '').toLowerCase().includes('comp') || o.t === 'buy' || o.tp === 'c';
+    const assetObj = (DATA.pos || []).find(p => p.id === o.pid);
+    const assetLabel = o.p || (assetObj ? assetObj.n : o.pid) || '—';
+    const imp = Number(o.a) || 0;
+    const canon = Number(o.fee) || 0;
+    const netoCaja = isBuy ? -(imp + canon) : (imp - canon);
+    opsHtml += `<tr>
+      <td>${o.f || '—'}</td>
+      <td><span class="pill ${isBuy?'pill-i':'pill-g'}">${isBuy ? 'COMPRA' : 'VENTA'}</span></td>
+      <td><b>${assetLabel}</b></td>
+      <td><b>${fmt(imp)}</b></td>
+      <td class="${canon > 0 ? 'warn' : ''}">${canon > 0 ? fmt(canon) : '0,00 €'}</td>
+      <td class="${netoCaja >= 0 ? 'pos' : 'neg'}"><b>${netoCaja >= 0 ? '+' : ''}${fmt(netoCaja)}</b></td>
+      <td>${o.q || '—'}</td>
+      <td>${o.acc || 'Externa'}</td>
+      <td>${o.n || o.t || '—'}</td>
+      <td><button class="sm danger" onclick="deleteInvestmentOp(${idx})">Borrar</button></td>
+    </tr>`;
+  });
+  if (!opsIndexed.length) {
+    opsHtml += `<tr><td colspan="10" style="text-align:center; color:var(--muted);">No hay operaciones de inversión registradas aún.</td></tr>`;
+  }
+  opsHtml += `</tbody>`;
+  document.getElementById('opsTable').innerHTML = opsHtml;
+
+  const vlogIndexed = (DATA.vlog || []).map((v, idx) => ({ v, idx })).reverse();
+  let vlogHtml = `<thead><tr><th>Fecha</th><th>Activo</th><th>Valor Registrado</th><th>Valor Anterior</th><th>Detalle</th><th>Acción</th></tr></thead><tbody>`;
+  vlogIndexed.slice(0, 40).forEach(({ v, idx }) => {
+    const assetObj = (DATA.pos || []).find(p => p.id === (v.pid || v.p || v.id));
+    const assetName = assetObj ? assetObj.n : (v.pid || v.p || v.id || '—');
+    vlogHtml += `<tr>
+      <td>${v.f || '—'}</td>
+      <td><b>${assetName}</b></td>
+      <td><b>${fmt(v.v)}</b></td>
+      <td style="color:var(--muted);">${typeof v.prev === 'number' ? fmt(v.prev) : '—'}</td>
+      <td style="color:var(--muted);">${v.note || 'Registro histórico'}</td>
+      <td><button class="sm danger" onclick="deleteVlogEntry(${idx})">${typeof v.prev === 'number' ? 'Borrar y restaurar' : 'Borrar'}</button></td>
+    </tr>`;
+  });
+  if (!vlogIndexed.length) {
+    vlogHtml += `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No hay registros en vlog.</td></tr>`;
+  }
+  vlogHtml += `</tbody>`;
+  document.getElementById('vlogTable').innerHTML = vlogHtml;
+
+  // TAB 3: Desglose por Categoría
+  if (!isMonthMode) {
+    document.getElementById('catDetailTitle').textContent = `Desglose Mensual por Categoría — Año Completo ${yr}`;
+    let menHtml = `<thead><tr><th>Categoría</th><th>Tipo</th>${MESES.map(ms=>`<th>${ms}</th>`).join('')}<th>Total ${yr}</th></tr></thead><tbody>`;
+    DATA.cats.forEach(c => {
+      const arr = (DATA.months[yr] && DATA.months[yr][c.n]) || Array(12).fill(0);
+      const sum = arr.reduce((a,b)=>a+b, 0);
+      if (sum === 0 && c.t === 'a') return;
+      menHtml += `<tr>
+        <td><b>${c.n}</b></td>
+        <td><span class="pill pill-${c.t}">${c.t.toUpperCase()}</span></td>
+        ${arr.map(v => `<td>${v ? v.toLocaleString('es-ES',{minimumFractionDigits:2}) : '—'}</td>`).join('')}
+        <td><b>${fmt(sum)}</b></td>
+      </tr>`;
+    });
+    menHtml += `</tbody>`;
+    document.getElementById('mensualTable').innerHTML = menHtml;
+  } else {
+    document.getElementById('catDetailTitle').textContent = `Desglose por Categoría — ${MESES_FULL[mIdx]} ${yr}`;
+    let menHtml = `<thead><tr><th>Categoría</th><th>Tipo</th><th>Importe ${MESES_FULL[mIdx]}</th></tr></thead><tbody>`;
+    DATA.cats.forEach(c => {
+      const arr = (DATA.months[yr] && DATA.months[yr][c.n]) || Array(12).fill(0);
+      const val = arr[mIdx] || 0;
+      if (c.t === 'a' && val === 0) return;
+      menHtml += `<tr>
+        <td><b>${c.n}</b></td>
+        <td><span class="pill pill-${c.t}">${c.t.toUpperCase()}</span></td>
+        <td><b>${val ? fmt(val) : '—'}</b></td>
+      </tr>`;
+    });
+    menHtml += `</tbody>`;
+    document.getElementById('mensualTable').innerHTML = menHtml;
+  }
+
+  // TAB 4: Movimientos
+  const prefix = isMonthMode ? `${yr}-${String(mIdx + 1).padStart(2, '0')}` : `${yr}-`;
+  const filteredMovs = (DATA.movs || [])
+    .map((mv, idx) => ({ mv, idx }))
+    .filter(({ mv }) => mv.f && mv.f.startsWith(prefix))
+    .reverse();
+
+  document.getElementById('movsTitle').textContent = `Movimientos Registrados (${scopeLabel} · ${filteredMovs.length} apuntes)`;
+  let movHtml = `<thead><tr><th>Fecha</th><th>Categoría</th><th>Concepto</th><th>Cuenta</th><th>Importe</th><th>Acción</th></tr></thead><tbody>`;
+  filteredMovs.slice(0, 120).forEach(({ mv, idx }) => {
+    const catObj = DATA.cats.find(c => c.n === mv.c);
+    const isInc = catObj && (catObj.t === 'i' || catObj.t === 'r');
+    const isTax = catObj && catObj.t === 'x';
+    movHtml += `<tr>
+      <td>${mv.f}</td>
+      <td><b>${mv.c}</b></td>
+      <td>${mv.t || '—'}</td>
+      <td>${mv.acc || 'Sin asignar'}</td>
+      <td class="${isInc?'pos':(isTax?'warn':'neg')}"><b>${fmt(mv.a)}</b></td>
+      <td><button class="sm danger" onclick="deleteMov(${idx})">Borrar</button></td>
+    </tr>`;
+  });
+  if (!filteredMovs.length) {
+    movHtml += `<tr><td colspan="6" style="text-align:center; color:var(--muted);">No hay apuntes individuales detallados en ${scopeLabel}</td></tr>`;
+  }
+  movHtml += `</tbody>`;
+  document.getElementById('movsTable').innerHTML = movHtml;
+
+  // TAB 4: Traspasos
+  const filteredTrf = (DATA.trf || [])
+    .map((tr, idx) => ({ tr, idx }))
+    .filter(({ tr }) => tr.f && tr.f.startsWith(prefix))
+    .reverse();
+
+  document.getElementById('trfTitle').textContent = `Traspasos entre Cuentas (${scopeLabel} · ${filteredTrf.length} traspasos)`;
+  let trfHtml = `<thead><tr><th>Fecha</th><th>Origen</th><th>Destino</th><th>Tipo</th><th>Concepto</th><th>Importe</th><th>Acción</th></tr></thead><tbody>`;
+  filteredTrf.slice(0, 80).forEach(({ tr, idx }) => {
+    const isAho = tr.aho === 1 || tr.cat === 'Ahorro';
+    trfHtml += `<tr>
+      <td>${tr.f}</td>
+      <td>${tr.from || '—'}</td>
+      <td>${tr.to || '—'}</td>
+      <td>${isAho ? '<span class="pill pill-a">Ahorro</span>' : '<span class="pill pill-r">Neutro</span>'}</td>
+      <td>${tr.t || tr.cat || '—'}</td>
+      <td><b>${fmt(tr.a)}</b></td>
+      <td>
+        <button class="sm" onclick="toggleTrfAhorro(${idx})" title="Alternar cómputo en categoría Ahorro">${isAho ? 'Quitar Ahorro' : 'Marcar Ahorro'}</button>
+        <button class="sm danger" onclick="deleteTrf(${idx})">Borrar</button>
+      </td>
+    </tr>`;
+  });
+  if (!filteredTrf.length) {
+    trfHtml += `<tr><td colspan="7" style="text-align:center; color:var(--muted);">No hay traspasos registrados en ${scopeLabel}</td></tr>`;
+  }
+  trfHtml += `</tbody>`;
+  document.getElementById('trfTable').innerHTML = trfHtml;
+
+  // TAB 5: Auditoría & Diagnóstico IA
+  renderAIDiagnosis(yr, m, pat);
+
+  document.getElementById('auditDetails').innerHTML = `
+    <div><strong>1. Eliminación del doble conteo de Ahorro:</strong> El ahorro del periodo se calcula estrictamente por diferencia operativa (<code>Ingresos + Rendimientos - Gastos - Impuestos</code>) y los movimientos entre cuentas van por <code>trf</code> con impacto neutro.</div>
+    <div><strong>2. Borrado y reversión íntegra de apuntes:</strong> Tanto los movimientos de ingresos/gastos/impuestos (<code>movs</code>), los traspasos (<code>trf</code>), las operaciones de inversión (<code>ops</code>) como las actualizaciones de valoración (<code>vlog</code>) incluyen botón <b>Borrar</b> que revierte automáticamente su impacto en los totales mensuales y en el saldo de cada cuenta/activo.</div>
+    <div><strong>3. Comparativa interanual e intermensual (v6.9):</strong> El motor IA cruza en tiempo real ingresos, gastos por categoría, presión fiscal, ahorro operativo, patrimonio histórico y rentabilidad porcentual de cartera frente al año anterior o cualquier periodo seleccionado.</div>
+  `;
+}
+
+function openYearCloseModal() {
+  const yr = document.getElementById('yearSelect').value;
+  const nextYr = String(parseInt(yr, 10) + 1);
+  const m = computeYearMetrics(yr);
+  const pat = computePatrimonio();
+  const isAlreadyClosed = Boolean(DATA.snaps && DATA.snaps[yr]);
+
+  document.getElementById('ycTitle').textContent = `Cierre Contable del Ejercicio ${yr} → Apertura ${nextYr}`;
+  document.getElementById('ycSubtitle').innerHTML = isAlreadyClosed
+    ? `El ejercicio <b>${yr}</b> ya tiene un cierre registrado. Si confirmas de nuevo, se actualizará la foto de cierre de ${yr} con los saldos actuales y se asegurará la apertura de <b>${nextYr}</b>.`
+    : `Este proceso cerrará definitivamente las cifras anuales de <b>${yr}</b>, congelará la fotografía exacta de todas tus cuentas e inversiones como saldo inicial de <b>${nextYr}</b> y abrirá el nuevo ejercicio.`;
+
+  document.getElementById('ycSummaryBox').innerHTML = `
+    <div style="display:flex; justify-content:space-between;"><span>Ingresos + Rendimientos ${yr}:</span><b class="pos">${fmt(m.totI + m.totR)}</b></div>
+    <div style="display:flex; justify-content:space-between;"><span>Gastos Operativos ${yr}:</span><b class="neg">${fmt(m.totG)}</b></div>
+    <div style="display:flex; justify-content:space-between;"><span>Impuestos Pagados ${yr}:</span><b class="warn">${fmt(m.totX)}</b></div>
+    <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:.45rem;"><span>Ahorro Operativo Neto ${yr}:</span><b class="${m.totAhorroReal>=0?'pos':'neg'}">${fmt(m.totAhorroReal)}</b></div>
+    <div style="display:flex; justify-content:space-between; padding-top:.2rem;"><span>Patrimonio Bruto al Cierre (${yr}):</span><b>${fmt(pat.bruto)}</b></div>
+    <div style="display:flex; justify-content:space-between;"><span>Provisión Impuestos Excluida:</span><span class="warn">− ${fmt(pat.impProv)}</span></div>
+    <div style="display:flex; justify-content:space-between; font-size:.95rem;"><span><b>Patrimonio Neto Arrastrado a ${nextYr}:</b></span><b class="pos">${fmt(pat.neto)}</b></div>
+    <div style="font-size:.78rem; color:var(--muted); margin-top:.3rem;">
+      • Se guardará <code>snaps["${yr}"]</code> con el saldo individual de tus ${(DATA.pos || []).length} cuentas/activos.<br>
+      • Se consolidará <code>hist["${yr}"]</code>, <code>histN["${yr}"]</code> y <code>yearly["${yr}"]</code> en la serie histórica.<br>
+      • Se inicializarán las matrices mensuales de <b>${nextYr}</b> arrastrando íntegramente tus saldos de patrimonio e inversiones.
+    </div>
+  `;
+
+  document.getElementById('yearCloseModal').style.display = 'flex';
+}
+
+function closeYearCloseModal() {
+  document.getElementById('yearCloseModal').style.display = 'none';
+}
+
+function executeYearClose() {
+  const yr = document.getElementById('yearSelect').value;
+  const nextYr = String(parseInt(yr, 10) + 1);
+  const m = computeYearMetrics(yr);
+
+  let bruto = 0, impProv = 0;
+  const snapMap = {};
+  (DATA.pos || []).forEach(p => {
+    const val = +(Number(p.v) || 0).toFixed(2);
+    bruto += val;
+    if (p.imp) impProv += val;
+    snapMap[p.id] = val;
+  });
+  const neto = +(bruto - impProv).toFixed(2);
+  bruto = +bruto.toFixed(2);
+
+  if (!DATA.yearly) DATA.yearly = {};
+  DATA.yearly[yr] = {
+    i: +(m.totI + m.totR).toFixed(2),
+    g: +m.totG.toFixed(2),
+    x: +m.totX.toFixed(2)
+  };
+
+  if (!DATA.hist) DATA.hist = {};
+  if (!DATA.histN) DATA.histN = {};
+  DATA.hist[yr] = bruto;
+  DATA.histN[yr] = neto;
+
+  if (!DATA.snaps) DATA.snaps = {};
+  DATA.snaps[yr] = {
+    closedAt: new Date().toISOString().slice(0, 10),
+    p: snapMap
+  };
+
+  if (!DATA.vlog) DATA.vlog = [];
+  DATA.vlog.push({
+    id: Date.now() + Math.random(),
+    f: `${yr}-12-31`,
+    pid: 'cierre_' + yr,
+    v: neto,
+    note: `Cierre oficial ejercicio ${yr} (Neto: ${fmt(neto)} · Bruto: ${fmt(bruto)})`
+  });
+
+  if (!DATA.months) DATA.months = {};
+  if (!DATA.months[nextYr]) {
+    DATA.months[nextYr] = {};
+    (DATA.cats || []).forEach(c => {
+      DATA.months[nextYr][c.n] = Array(12).fill(0);
+    });
+  }
+
+  saveState();
+  closeYearCloseModal();
+  populateControls(false);
+
+  document.getElementById('yearSelect').value = nextYr;
+  document.getElementById('monthSelect').value = '0';
+  renderAll();
+
+  alert(`Ejercicio ${yr} cerrado correctamente.\n\nSe ha abierto el nuevo año contable ${nextYr} (Enero ${nextYr}) arrastrando un Patrimonio Neto de ${fmt(neto)} (Bruto: ${fmt(bruto)}).`);
+}
+
+loadState();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
